@@ -10,11 +10,15 @@ on:
 permissions:
   contents: read
   pull-requests: read
+  statuses: write
 concurrency:
   group: opensdlc-approvals-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name != 'pull_request_review' || github.event.review.state != 'commented' }}
 jobs:
-  approvals:
+  # The verdict is the opensdlc/approvals status, which the newest run overwrites. This job is not the gate, and is not named
+  # approvals, so that a branch rule still requiring a job of that name blocks a merge instead of passing one.
+  report:
+    if: github.event_name != 'pull_request_review' || github.event.review.state != 'commented'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -31,8 +35,8 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.12"
-      - name: Every proposed acceptance has its approvals
-        run: python -P -m opensdlc approvals --pr "$PR" --base "$BASE"
+      - name: Report whether every proposed acceptance has its approvals
+        run: python -P -m opensdlc approvals --pr "$PR" --base "$BASE" --publish "$HEAD"
         env:
           PYTHONPATH: .opensdlc/cli
           GH_TOKEN: ${{ github.token }}
@@ -40,3 +44,4 @@ jobs:
           OPENSDLC_ORG_TOKEN: ${{ secrets.OPENSDLC_ORG_TOKEN }}
           PR: ${{ github.event.pull_request.number }}
           BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}

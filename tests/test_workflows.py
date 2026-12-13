@@ -279,6 +279,19 @@ class TrustedJudgement(unittest.TestCase):
                 self.assertIn('git checkout "$BASE" -- .opensdlc', body, f"{name}:{job}")
                 self.assertIn("persist-credentials: false", body, f"{name}:{job}")
 
+    def test_approvals_are_reported_as_one_status_and_the_job_is_not_the_gate(self):
+        head, jobs = split(WORKFLOWS / "opensdlc-approvals.yml")
+        self.assertEqual(WRITE.findall(head), ["  statuses: write"])
+        self.assertEqual(set(jobs), {"report"}, "a branch rule that still requires a job named approvals must fail closed, not pass")
+        self.assertIn('python -P -m opensdlc approvals --pr "$PR" --base "$BASE" --publish "$HEAD"', jobs["report"])
+        self.assertIn("HEAD: ${{ github.event.pull_request.head.sha }}", jobs["report"])
+
+    def test_a_review_that_only_comments_neither_judges_approvals_again_nor_cancels_a_run_that_is(self):
+        head, jobs = split(WORKFLOWS / "opensdlc-approvals.yml")
+        only_comments = "github.event_name != 'pull_request_review' || github.event.review.state != 'commented'"
+        self.assertIn("cancel-in-progress: ${{ " + only_comments + " }}", head)
+        self.assertIn("    if: " + only_comments + "\n", jobs["report"])
+
 
 if __name__ == "__main__":
     unittest.main()

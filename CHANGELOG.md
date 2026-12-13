@@ -2,6 +2,17 @@
 
 OpenSDLC follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version can change how a stage behaves; read the notes before you move your pin.
 
+## Unreleased
+
+### Changed
+
+- **The approvals gate is now a commit status, `opensdlc/approvals`, and no longer a job.** Each run overwrites it, so an approval turns it green without anyone running anything again. Until now every review started a run that left its own result on the commit, and an approved pull request stayed red until each earlier run was re-run by hand. Missing approvals now read as waiting, with the groups being waited for, and not as a failure.
+  - **Change your branch rules when you upgrade:** require the status `opensdlc/approvals` in place of the check `approvals`. The job is now named `report` and passes whenever it has reported. If you leave the old rule in place, pull requests wait for a check that never arrives, so nothing is merged that should not be.
+  - On the pull request that makes this upgrade, the `report` job fails after a review, because the base branch's CLI does not know `--publish` yet. It clears when the upgrade is merged.
+  - A review on a pull request from a fork cannot write the status. The run carries the verdict in its own result and warns that it did.
+- A review that only comments, which every reply to a review comment is, no longer starts an approvals run or cancels one in progress.
+- `opensdlc approvals` takes `--publish <sha>` to report its verdict as that status. Without it the command exits 1 when approvals are missing, as before.
+
 ## 0.7.2 (2026-12-10)
 
 ### Fixed
