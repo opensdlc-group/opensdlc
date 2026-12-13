@@ -15,6 +15,9 @@ from .gitio import Git
 from .knowledge import Knowledge
 
 Shell = Callable[[list[str]], str]
+CONTEXT = "opensdlc/approvals"
+# GitHub's reference states no limit on a status description. Zuul and ofborg both found it refuses more than 140 characters.
+DESCRIPTION_LIMIT = 140
 
 
 def gh(args: list[str], token: str | None) -> str:
@@ -131,6 +134,53 @@ class Verdict:
     @property
     def met(self) -> bool:
         return bool(self.approvers)
+
+
+def fit(description: str) -> str:
+    return description if len(description) <= DESCRIPTION_LIMIT else description[: DESCRIPTION_LIMIT - 1] + "…"
+
+
+@dataclass(frozen=True)
+class Status:
+    state: str
+    description: str
+
+    @classmethod
+    def of(cls, verdicts: list[Verdict]) -> "Status":
+        waiting = sorted({v.requirement.group for v in verdicts if not v.met})
+        if waiting:
+            return cls("pending", fit(f"Waiting for approval from: {', '.join(waiting)}"))
+        return cls("success", "Every required approval is on the latest commit" if verdicts else "Nothing in this pull request needs acceptance approval")
+
+    @classmethod
+    def broken(cls, error: Exception) -> "Status":
+        return cls("error", fit(str(error)))
+
+
+class CommitStatus:
+    def __init__(self, shell: Shell, repo: str, sha: str, url: str):
+        self.shell = shell
+        self.repo = repo
+        self.sha = sha
+        self.url = url
+
+    def publish(self, status: Status) -> None:
+        fields = [f"state={status.state}", f"context={CONTEXT}", f"description={status.description}"]
+        if self.url:
+            fields.append(f"target_url={self.url}")
+        self.shell(["api", f"repos/{self.repo}/statuses/{self.sha}", *(part for field in fields for part in ("-f", field))])
+
+
+def settle(verdicts: list[Verdict], target: CommitStatus | None) -> int:
+    carried = 0 if all(v.met for v in verdicts) else 1
+    if target is None:
+        return carried
+    try:
+        target.publish(Status.of(verdicts))
+    except RuntimeError as error:
+        print(f"::warning::The {CONTEXT} status could not be written, so this run's own result carries the verdict. {error}")
+        return carried
+    return 0
 
 
 def person(actor: dict | None) -> str | None:
