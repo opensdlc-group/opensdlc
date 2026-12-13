@@ -103,6 +103,7 @@ class NextActions(unittest.TestCase):
         self.assertEqual(entry["tools"], "Read,Write,Edit,Glob,Grep,Skill,Agent")
         self.assertEqual(entry["scope"], f"{FOLDER}/**")
         self.assertEqual(entry["issue"], "")
+        self.assertEqual(entry["mode"], "write")
 
     def test_changed_intent_revises_a_reopened_spec(self):
         root = temp_project()
@@ -116,11 +117,6 @@ class NextActions(unittest.TestCase):
         root = temp_project()
         edit_body(change(root, intent="accepted", spec="accepted"), "intent")
         self.assertEqual(due(root, ["intent.md"]), [])
-
-    def test_new_artifacts_are_written_not_revised(self):
-        root = temp_project()
-        change(root, intent="accepted")
-        self.assertEqual(next_actions(root, [f"{FOLDER}/intent.md"], CONFIG)[0].as_matrix_entry()["mode"], "write")
 
     def test_stale_plan_never_builds(self):
         root = temp_project()

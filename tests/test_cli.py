@@ -172,14 +172,10 @@ class Commands(unittest.TestCase):
         edit_body(change(root, intent="accepted", spec="draft"), "intent")
         self.assertEqual(main(["--root", str(root), "check"]), 0)
 
-    def test_check_fails_a_stale_accepted_spec(self):
-        root = temp_project({})
-        edit_body(change(root, intent="accepted", spec="accepted"), "intent")
-        self.assertEqual(main(["--root", str(root), "check"]), 1)
-
-    def test_pin_and_reopen_commands_resolve_staleness(self):
+    def test_check_fails_a_stale_accepted_spec_until_reopen_and_pin_resolve_it(self):
         root = temp_project({})
         edit_body(change(root, intent="accepted", spec="accepted", plan="accepted"), "intent")
+        self.assertEqual(main(["--root", str(root), "check"]), 1)
         self.assertEqual(main(["--root", str(root), "reopen", "2026-10-claims-status", "--from", "spec"]), 0)
         self.assertEqual(main(["--root", str(root), "pin", "changes/2026-10-claims-status"]), 0)
         self.assertEqual(main(["--root", str(root), "check"]), 0)
