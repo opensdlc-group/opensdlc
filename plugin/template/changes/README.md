@@ -10,7 +10,7 @@ Each folder is one change, named `YYYY-MM-<slug>`, and holds the artifact chain 
 
 ## Acceptance
 
-Acceptance is an approved merge. `python3 -m opensdlc accept <id> --kind <kind>` pins the artifact and sets `status: accepted` on your branch; the PR is then a request for acceptance. The **OpenSDLC approvals** check lists who must approve it, from `approvals` in `.opensdlc/config.json`, and passes only when each group has approved the PR's latest commit. The PR author, Claude and any bot never count. The merge is the record: author, approvers and time all live in git history.
+Acceptance is an approved merge. `python3 -m opensdlc accept <id> --kind <kind>` pins the artifact and sets `status: accepted` on your branch; the PR is then a request for acceptance. The `opensdlc/approvals` status lists who must approve it, from `approvals` in `.opensdlc/config.json`, and waits until each group has approved the PR's latest commit. The PR author, Claude and any bot never count. The merge is the record: author, approvers and time all live in git history.
 
 The pipeline proposes acceptance on the PRs it opens, unless its confidence gate escalated. Edit the artifact on that branch before approving if it needs changes.
 

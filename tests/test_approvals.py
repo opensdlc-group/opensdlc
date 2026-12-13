@@ -9,7 +9,7 @@ from test_artifacts import change, set_status
 from test_knowledge import policy
 
 from opensdlc import planmatch
-from opensdlc.approvals import ApprovalRules, Directory, approvers, evaluate, report, required_reviewers
+from opensdlc.approvals import CONTEXT, ApprovalRules, CommitStatus, Directory, Requirement, Status, Verdict, approvers, evaluate, report, required_reviewers, settle
 from opensdlc.artifacts import Change
 from opensdlc.gitio import Git
 from opensdlc.knowledge import Knowledge
@@ -174,6 +174,39 @@ class Evaluation(unittest.TestCase):
 
     def test_plain_logins_need_no_lookup(self):
         self.assertEqual(Directory(fake_gh).resolve(("alice", "@Bob")), frozenset({"alice", "bob"}))
+
+
+def verdict(group: str, *approved_by: str) -> Verdict:
+    return Verdict(Requirement("changes/c/spec.md", group, ("@org/team",), "spec with risk high"), approved_by)
+
+
+class Reporting(unittest.TestCase):
+    def test_missing_approvals_wait_given_ones_pass_and_an_unreachable_verdict_is_an_error(self):
+        waiting = Status.of([verdict("product-owners", "pat"), verdict("tech-leads"), verdict("owner of security")])
+        self.assertEqual(waiting, Status("pending", "Waiting for approval from: owner of security, tech-leads"))
+        self.assertEqual(Status.of([verdict("product-owners", "pat")]), Status("success", "Every required approval is on the latest commit"))
+        self.assertEqual(Status.of([]), Status("success", "Nothing in this pull request needs acceptance approval"))
+        self.assertEqual(Status.broken(RuntimeError("Cannot read members of @org/po")), Status("error", "Cannot read members of @org/po"))
+
+    def test_a_description_is_cut_to_what_github_takes(self):
+        status = Status.of([verdict(f"owner of a-policy-with-a-long-name-{n}") for n in range(9)])
+        self.assertEqual(len(status.description), 140)
+        self.assertTrue(status.description.endswith("…"))
+
+    def test_the_verdict_is_one_named_status_on_the_commit_judged_and_the_run_passes_while_it_waits(self):
+        calls = []
+        target = CommitStatus(calls.append, "o/r", "abc123", "https://github.example/o/r/actions/runs/7")
+        self.assertEqual(settle([verdict("tech-leads")], target), 0)
+        self.assertEqual(CONTEXT, "opensdlc/approvals")
+        self.assertEqual(calls, [["api", "repos/o/r/statuses/abc123", "-f", "state=pending", "-f", "context=opensdlc/approvals",
+                                  "-f", "description=Waiting for approval from: tech-leads", "-f", "target_url=https://github.example/o/r/actions/runs/7"]])
+
+    def test_the_run_carries_the_verdict_when_no_status_can_be_written(self):
+        def read_only(args):
+            raise RuntimeError("HTTP 403: Resource not accessible by integration")
+        for target in (CommitStatus(read_only, "o/r", "abc123", ""), None):
+            self.assertEqual(settle([verdict("tech-leads")], target), 1)
+            self.assertEqual(settle([verdict("tech-leads", "lee")], target), 0)
 
 
 class PlanMatch(unittest.TestCase):

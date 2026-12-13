@@ -41,7 +41,7 @@ It implements the process described in Anthropic's [AI-native SDLC playbook](htt
 | Workflow | Trigger | Does |
 | :- | :- | :- |
 | `opensdlc-checks` | Every PR | Validates artifacts and knowledge, and holds code PRs to their plan's "Files that change", using the base branch's rules |
-| `opensdlc-approvals` | Every PR and review | Passes only when each artifact the PR accepts has its required approvals on the latest commit |
+| `opensdlc-approvals` | Every PR and review | Sets the `opensdlc/approvals` status: waiting until each artifact the PR accepts has its required approvals on the latest commit |
 | `opensdlc-intake` | Issue labelled `intent` | Drafts an intent from the ticket and opens it as a PR linked back to the issue |
 | `opensdlc-advance` | Push to main touching `changes/` | Runs the next stage for each newly accepted artifact, then the confidence gate in a session of its own (which verifies a build before it judges), and opens the result as a PR |
 | `opensdlc-review` | Every PR | Standards, Spec and Security axes against `REVIEW.md`, the change's artifacts and its policies; inline findings; tally with suggested `AGENTS.md` rules for repeats |
