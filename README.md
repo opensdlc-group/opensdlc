@@ -14,7 +14,7 @@ An open-source AI-native SDLC. Work moves through a loop of committed artifacts 
 
 It implements the process described in Anthropic's [AI-native SDLC playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook) as a repository template plus a Claude Code plugin. It is an independent project, not affiliated with Anthropic. [docs/playbook-map.md](docs/playbook-map.md) maps every play to the part of OpenSDLC that implements it.
 
-**Status:** early. Every default has been measured on the project's own benchmark ([docs/evidence.md](docs/evidence.md)), but so far OpenSDLC has run only on that benchmark, not on real repositories. Until 1.0 a minor release can change how a stage behaves; [CHANGELOG.md](CHANGELOG.md) says what changed.
+**Status:** early. Every default has been measured on the project's own benchmark ([docs/evidence.md](docs/evidence.md)), but beyond that benchmark OpenSDLC has so far run on one real repository. Until 1.0 a minor release can change how a stage behaves; [CHANGELOG.md](CHANGELOG.md) says what changed.
 
 ## What you get
 

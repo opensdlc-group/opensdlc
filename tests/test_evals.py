@@ -9,10 +9,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from support import PLUGIN
+from support import BENCH, PLUGIN
 
 EVALS = PLUGIN / "evals"
 FIXTURES = EVALS / "fixtures"
+SCENARIO = BENCH / "scenarios" / "todo" / "repository"
 NEEDS = {"ticket": ("tickets",), "accepted_intent": ("intents",), "drafted_spec": ("intents", "specs"), "accepted_spec": ("intents", "specs"),
          "accepted_plan": ("intents", "specs", "plans"), "built": ("patches",), "pull_request": ("patches",)}
 EXTENSION = {"patches": "patch"}
@@ -65,6 +66,8 @@ class Cases(unittest.TestCase):
                                          env={**os.environ, "PYTHONPATH": ".opensdlc/cli"})
                 self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
                 self.assertFalse((workspace / "knowledge/policies/secure-api.md").exists())
+                for shared in SCENARIO.rglob("*.md"):
+                    self.assertEqual((workspace / shared.relative_to(SCENARIO)).read_text(), shared.read_text(), shared.name)
 
 
 if __name__ == "__main__":
