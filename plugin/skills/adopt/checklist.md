@@ -40,7 +40,7 @@
 - [ ] Require pull requests; no direct pushes, including for automation.
 - [ ] Require code-owner review, and dismiss stale approvals when new commits are pushed. Code-owner review on `.github/` is what stops a PR from editing the workflows that judge it.
 - [ ] Where your plan allows, add `opensdlc-checks.yml` and `opensdlc-approvals.yml` as required workflows in a ruleset pinned to the default branch.
-- [ ] Require the checks `artifacts`, `plan-match`, `review`, `secret-scan`, `dependency-scan`, `static-analysis`, your CI, and the status `opensdlc/approvals`. The approvals workflow's job is named `report` and passes whenever it has reported, so require the status, never the job.
+- [ ] Require the checks `artifacts`, `plan-match`, `review`, `secret-scan`, `dependency-scan`, `static-analysis` and your CI, and the status `opensdlc/approvals`. Its workflow's job, `report`, is not the gate.
 - [ ] Set `planMatch.required` to `true` once every code PR names its change with `Change: <id>`.
 
 ## Teams of one or two

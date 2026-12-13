@@ -47,10 +47,7 @@ Every workflow that runs Claude headlessly, except `@claude`, splits into a read
 
 - The approvals check counts only approvals of the PR's latest commit, and never the author, Claude or a bot. An accepted or implemented artifact whose content changes needs approval again, so a build cannot quietly widen its own plan.
 - Plan match only honours a plan that is accepted on the base branch, so a PR cannot bring its own permissive plan.
-
-The approvals verdict is the commit status `opensdlc/approvals`, which the workflow writes with `statuses: write` and which each run overwrites. The job that writes it is named `report` and is not the gate: a branch rule that still requires a job named `approvals` after an upgrade waits for a check that never arrives, which blocks a merge instead of letting one through.
-
-A review on a pull request from a fork runs with a read-only token, so it cannot write the status. The run then carries the verdict in its own result and says so in a warning, and the status stays as the last push left it until the `pull_request_target` run is run again.
+- The approvals verdict is the `opensdlc/approvals` status, which each run overwrites. The job that writes it is named `report`, so a branch rule left requiring the old `approvals` job blocks instead of passing. A review on a fork's PR cannot write a status, so that run's own result carries the verdict.
 
 `pull_request_review` events run the workflow file from the PR, so a PR that edits `opensdlc-approvals.yml` could report its own approvals as met. Agents cannot change `.github/`, so this is a question of people. Close it by requiring code-owner review on `.github/`, and, where your plan allows, by adding both workflows as required workflows in a repository or organization ruleset pinned to the default branch.
 

@@ -15,8 +15,7 @@ concurrency:
   group: opensdlc-approvals-${{ github.event.pull_request.number }}
   cancel-in-progress: ${{ github.event_name != 'pull_request_review' || github.event.review.state != 'commented' }}
 jobs:
-  # The verdict is the opensdlc/approvals status, which the newest run overwrites. This job is not the gate, and is not named
-  # approvals, so that a branch rule still requiring a job of that name blocks a merge instead of passing one.
+  # Not named approvals: the gate is the opensdlc/approvals status, and a branch rule left requiring the old job must block, not pass.
   report:
     if: github.event_name != 'pull_request_review' || github.event.review.state != 'commented'
     runs-on: ubuntu-latest
