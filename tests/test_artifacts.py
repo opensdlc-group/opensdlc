@@ -65,10 +65,6 @@ def warnings(change_: Change) -> list[str]:
 
 
 class TemplatesMatchTheChecker(unittest.TestCase):
-    def test_every_kind_has_a_plugin_template(self):
-        for kind in KINDS:
-            self.assertTrue((PLUGIN / "skills" / kind / "template.md").is_file(), kind)
-
     def test_template_sections_are_exactly_the_required_sections(self):
         for name, kind in KINDS.items():
             self.assertEqual(HEADING.findall(template(name)), list(kind.sections), name)
@@ -85,7 +81,6 @@ class TemplatesMatchTheChecker(unittest.TestCase):
         (folder / "intent.md").write_text(template("intent"))
         found = errors(Change.load(folder))
         self.assertTrue(any("'author' still holds a template placeholder" in m for m in found))
-        self.assertTrue(any("placeholder" in m for m in found))
 
     def test_downstream_templates_start_unpinned(self):
         self.assertTrue(FRONTMATTER.match(template("spec")).group(1).count("intent: intent.md@<pin>"))
@@ -190,7 +185,6 @@ class Pins(unittest.TestCase):
         c = edit_body(change(temp_project(), intent="accepted", spec="rejected"), "intent")
         self.assertEqual(c.pin(reaccept=True, context_for=no_context), [])
         self.assertEqual(c.reopen("spec"), [])
-
 
 
 class ContextPins(unittest.TestCase):

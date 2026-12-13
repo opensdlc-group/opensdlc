@@ -6,6 +6,7 @@ set -euo pipefail
 EVALS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 FIXTURES="$EVALS/fixtures"
 TEMPLATE="$(dirname "$EVALS")/template"
+SCENARIO="$(dirname "$(dirname "$EVALS")")/bench/scenarios/todo/repository"
 
 opensdlc() {
   PYTHONPATH=.opensdlc/cli python3 -P -m opensdlc "$@" >/dev/null
@@ -19,6 +20,7 @@ commit() {
 repository() {
   cp -R "$TEMPLATE/." .
   rm -rf knowledge/policies/secure-api.md .claude/skills/secure-api-review
+  cp -R "$SCENARIO/." .
   cp -R "$FIXTURES/todo/." .
   chmod +x todo
   opensdlc skills
