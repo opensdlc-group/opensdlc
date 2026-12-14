@@ -1,6 +1,8 @@
 # Copyright 2026 The OpenSDLC Authors
 # SPDX-License-Identifier: Apache-2.0
 
+import contextlib
+import io
 import json
 import os
 import subprocess
@@ -11,6 +13,7 @@ from unittest import mock
 from support import git, git_repo, temp_project
 from test_artifacts import change, edit_body, set_status
 
+from opensdlc.artifacts import Change
 from opensdlc.cli import main
 from opensdlc.evals import Agent, ClaudeCli, CommandCheck, Gate, Run, Suite, report
 
@@ -172,11 +175,18 @@ class Commands(unittest.TestCase):
         edit_body(change(root, intent="accepted", spec="draft"), "intent")
         self.assertEqual(main(["--root", str(root), "check"]), 0)
 
-    def test_check_fails_a_stale_accepted_spec_until_reopen_and_pin_resolve_it(self):
-        root = temp_project({})
-        edit_body(change(root, intent="accepted", spec="accepted", plan="accepted"), "intent")
+    def test_check_fails_a_stale_accepted_spec_until_reopen_and_pin_resolve_it_and_moved_says_why(self):
+        root = git_repo(temp_project({}))
+        change(root, intent="accepted", spec="accepted", plan="accepted")
+        commit_all(root, "Accept the plan")
+        edit_body(Change.load(root / "changes" / "2026-10-claims-status"), "intent")
+        commit_all(root, "Narrow the intent")
         self.assertEqual(main(["--root", str(root), "check"]), 1)
         self.assertEqual(main(["--root", str(root), "reopen", "2026-10-claims-status", "--from", "spec"]), 0)
+        printed = io.StringIO()
+        with contextlib.redirect_stdout(printed):
+            self.assertEqual(main(["--root", str(root), "moved", "2026-10-claims-status", "--kind", "spec"]), 0)
+        self.assertEqual(printed.getvalue(), f"- `changes/2026-10-claims-status/intent.md`, last changed in {git(root, 'log', '-1', '--format=%h')} Narrow the intent\n")
         self.assertEqual(main(["--root", str(root), "pin", "changes/2026-10-claims-status"]), 0)
         self.assertEqual(main(["--root", str(root), "check"]), 0)
 

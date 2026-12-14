@@ -24,7 +24,7 @@ Merging an accepted artifact starts the next stage:
 `spec.md` records the exact `intent.md` it was written from, and `plan.md` the exact `spec.md`, as `intent: intent.md@3f2a91c04b7e`. Both also pin the knowledge they were built on in `context`, as `knowledge/policies/secure-api.md@9b1c...`. A pin is a hash of the file's content, ignoring its `status` and `review-by` lines, so accepting or reviewing a document does not invalidate what was built on it, but any other edit does. It is content-addressed, so squash merges and rebases do not break it.
 
 - `python3 -m opensdlc pin <id>` pins every draft to the current upstream. Pipelines run it after each stage; never type a hash by hand.
-- An **accepted** artifact whose upstream has moved fails `check`. Either reopen it, which returns it and everything downstream to draft so the pipeline revises them, or re-pin it, which records in the PR that a human judged it still holds:
+- An **accepted** artifact whose upstream has moved fails `check`. Either reopen it, which returns it and everything downstream to draft so the pipeline revises them, and the revision's PR names what moved and the commit that moved it (`python3 -m opensdlc moved <id> --kind spec` shows it before then), or re-pin it, which records in the PR that a human judged it still holds:
   - `python3 -m opensdlc reopen <id> --from spec`
   - `python3 -m opensdlc pin <id> --reaccept`
 - A **draft** behind its upstream is a warning. When its upstream is accepted and changes, the pipeline revises it.

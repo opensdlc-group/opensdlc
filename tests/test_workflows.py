@@ -257,6 +257,12 @@ class PinnedPlugin(unittest.TestCase):
             self.assertIn("OpenSDLC-Plugin: ${{ steps.pin.outputs.pin }}", text, name)
             self.assertIn('echo "Written with OpenSDLC \\`$PIN\\`."', text, name)
 
+    def test_a_revision_says_what_moved_before_its_pins_are_replaced(self):
+        propose = split(WORKFLOWS / "opensdlc-advance.yml")[1]["propose"]
+        self.assertLess(propose.index('opensdlc moved "$CHANGE" --kind "$STAGE"'), propose.index('opensdlc pin "$CHANGE"'))
+        self.assertIn('cat "$RUNNER_TEMP/moved.md"', propose)
+        self.assertIn("fetch-depth: 0", propose, "naming the commit that moved a file needs its history")
+
 
 class TrustedJudgement(unittest.TestCase):
     def test_the_cli_never_imports_from_the_working_directory(self):
