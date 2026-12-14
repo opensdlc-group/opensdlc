@@ -60,6 +60,12 @@ class AgentJobs(unittest.TestCase):
             "opensdlc-intake.yml:agent", "opensdlc-monitor.yml:agent", "opensdlc-review.yml:reviewer",
         })
 
+    def test_an_agent_on_a_pull_request_skips_dependabot_which_gets_no_secrets(self):
+        agents = [(where, body) for where, _, head, body in agent_jobs() if triggers(head) & {"pull_request", "pull_request_target"}]
+        self.assertTrue(agents)
+        for where, body in agents:
+            self.assertIn("github.actor != 'dependabot[bot]'", body, where)
+
     def test_every_agent_runs_in_the_sandbox(self):
         for where, _, _, body in agent_jobs():
             self.assertIn("uses: ./.github/actions/opensdlc-sandbox", body, where)

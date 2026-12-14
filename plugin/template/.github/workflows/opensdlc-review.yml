@@ -12,9 +12,11 @@ permissions:
   contents: read
 jobs:
   reviewer:
+    # Dependabot's runs get none of the repository's secrets, so the agent cannot run; skipped, both checks count as passed.
     if: >-
       github.event.pull_request.draft == false &&
-      github.event.pull_request.head.repo.full_name == github.repository
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
