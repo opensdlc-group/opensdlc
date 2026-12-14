@@ -67,7 +67,8 @@ class Cases(unittest.TestCase):
                 self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
                 self.assertFalse((workspace / "knowledge/policies/secure-api.md").exists())
                 for shared in SCENARIO.rglob("*.md"):
-                    self.assertEqual((workspace / shared.relative_to(SCENARIO)).read_text(), shared.read_text(), shared.name)
+                    started = subprocess.run(["git", "show", f"main:{shared.relative_to(SCENARIO).as_posix()}"], cwd=workspace, capture_output=True, text=True).stdout
+                    self.assertEqual(started, shared.read_text(), shared.name)
 
 
 if __name__ == "__main__":

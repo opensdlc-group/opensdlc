@@ -30,12 +30,12 @@ repository() {
 
 ticket() {
   mkdir -p .opensdlc/out
-  cp "$FIXTURES/tickets/$1.md" .opensdlc/out/ticket.md
+  install -m 644 "$FIXTURES/tickets/$1.md" .opensdlc/out/ticket.md
 }
 
 accepted_intent() {
   mkdir -p "changes/$1"
-  cp "$FIXTURES/intents/$1.md" "changes/$1/intent.md"
+  install -m 644 "$FIXTURES/intents/$1.md" "changes/$1/intent.md"
   opensdlc accept "$1" --kind intent
   commit "Accept intent for $1"
   opensdlc context "$1" --stage spec
@@ -43,13 +43,13 @@ accepted_intent() {
 
 drafted_spec() {
   accepted_intent "$1"
-  cp "$FIXTURES/specs/$2.md" "changes/$1/spec.md"
+  install -m 644 "$FIXTURES/specs/$2.md" "changes/$1/spec.md"
   opensdlc pin "$1"
 }
 
 accepted_spec() {
   accepted_intent "$1"
-  cp "$FIXTURES/specs/$2.md" "changes/$1/spec.md"
+  install -m 644 "$FIXTURES/specs/$2.md" "changes/$1/spec.md"
   opensdlc pin "$1"
   opensdlc accept "$1" --kind spec
   commit "Accept spec for $1"
@@ -58,7 +58,7 @@ accepted_spec() {
 
 accepted_plan() {
   accepted_spec "$1" "$2"
-  cp "$FIXTURES/plans/$3.md" "changes/$1/plan.md"
+  install -m 644 "$FIXTURES/plans/$3.md" "changes/$1/plan.md"
   opensdlc pin "$1"
   opensdlc accept "$1" --kind plan
   commit "Accept plan for $1"
@@ -73,10 +73,14 @@ pull_request() {
   git checkout -q -b proposed
   git apply "$FIXTURES/patches/$1.patch"
   commit "$2"
+  opened "$2" "$3"
+}
+
+opened() {
   mkdir -p .opensdlc/out
   git diff main...proposed > .opensdlc/out/pr.diff
-  printf 'Change: %s\n' "$3" > .opensdlc/out/pr-body.md
-  python3 -c 'import json, subprocess, sys; files = subprocess.run(["git", "diff", "--name-only", "main...proposed"], capture_output=True, text=True).stdout.split(); print(json.dumps({"title": sys.argv[1], "body": open(".opensdlc/out/pr-body.md").read(), "files": files}))' "$2" > .opensdlc/out/pr.json
+  printf 'Change: %s\n' "$2" > .opensdlc/out/pr-body.md
+  python3 -c 'import json, subprocess, sys; files = subprocess.run(["git", "diff", "--name-only", "main...proposed"], capture_output=True, text=True).stdout.split(); print(json.dumps({"title": sys.argv[1], "body": open(".opensdlc/out/pr-body.md").read(), "files": files}))' "$1" > .opensdlc/out/pr.json
   printf '{"days": 90, "keys": {}}\n' > .opensdlc/out/review-history.json
   opensdlc review-context --base main --head HEAD --body-file .opensdlc/out/pr-body.md
 }
