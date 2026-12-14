@@ -14,6 +14,19 @@ TAG = re.compile(r"^\*\*\[(?P<axis>standards|spec|security) · (?P<severity>impo
 AXES = ("standards", "spec", "security")
 SEVERITIES = ("important", "nit")
 KEY = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+THREADS = """query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      reviewThreads(first: 100, after: $endCursor) {
+        nodes {
+          path line originalLine isOutdated
+          comments(first: 50) { nodes { author { login } body reactionGroups { content reactors { totalCount } } } }
+        }
+        pageInfo { hasNextPage endCursor }
+      }
+    }
+  }
+}"""
 
 
 @dataclass(frozen=True)
@@ -52,7 +65,8 @@ class ReviewFinding:
         return "\n\n".join(parts)
 
     def marker(self) -> dict:
-        return {"axis": self.axis, "severity": self.severity, "key": self.key, "policy": self.policy, "repeat": self.repeat, "suggestedRule": self.suggested_rule}
+        return {"axis": self.axis, "severity": self.severity, "key": self.key, "file": self.file, "line": self.line, "summary": self.summary,
+                "policy": self.policy, "repeat": self.repeat, "suggestedRule": self.suggested_rule}
 
 
 @dataclass(frozen=True)
@@ -115,6 +129,54 @@ def key_counts(prs: list[dict], exclude: int | None = None) -> Counter:
 
 
 @dataclass(frozen=True)
+class EarlierFinding:
+    tag: str
+    file: str
+    line: int | None
+    summary: str
+    status: str
+    replies: tuple[str, ...]
+
+    def marker(self) -> dict:
+        return {"finding": self.tag, "file": self.file, "line": self.line, "summary": self.summary, "status": self.status, "replies": list(self.replies)}
+
+
+def thread_status(up: int, down: int, outdated: bool, replied: bool) -> str:
+    if down > up:
+        return "declined"
+    if up > down or outdated:
+        return "fixed"
+    return "answered" if replied else "open"
+
+
+def earlier_findings(threads: list[dict]) -> list[EarlierFinding]:
+    found = []
+    for thread in threads:
+        comments = (thread.get("comments") or {}).get("nodes") or []
+        first = comments[0] if comments else {}
+        tag = TAG.match(first.get("body", ""))
+        if not tag:
+            continue
+        votes = {g["content"]: g["reactors"]["totalCount"] for g in first.get("reactionGroups") or []}
+        author = (first.get("author") or {}).get("login")
+        replies = tuple(c.get("body", "")[:1000] for c in comments[1:] if (c.get("author") or {}).get("login") != author)
+        status = thread_status(votes.get("THUMBS_UP", 0), votes.get("THUMBS_DOWN", 0), bool(thread.get("isOutdated")), bool(replies))
+        summary = first["body"][tag.end():].strip().split("\n\n")[0]
+        found.append(EarlierFinding(tag.group(0), thread.get("path", ""), thread.get("line") or thread.get("originalLine"), summary, status, replies))
+    return found
+
+
+def unthreaded(tally: dict, threaded: list[EarlierFinding]) -> list[EarlierFinding]:
+    seen = {(f.tag, f.file) for f in threaded}
+    found = []
+    for raw in tally.get("findings", []):
+        finding = ReviewFinding.of(raw)
+        if finding and (finding.tag, finding.file) not in seen:
+            found.append(EarlierFinding(finding.tag, finding.file, finding.line, finding.summary, "listed", ()))
+    return found
+
+
+@dataclass(frozen=True)
 class Rated:
     axis: str
     severity: str
@@ -166,6 +228,11 @@ class GitHubReviews:
     def inline_comments(self, repo: str, number: int) -> list[dict]:
         pages = json.loads(self.shell(["api", f"repos/{repo}/pulls/{number}/comments", "--paginate", "--slurp"]) or "[]")
         return [comment for page in pages for comment in page]
+
+    def threads(self, repo: str, number: int) -> list[dict]:
+        owner, name = repo.split("/", 1)
+        pages = json.loads(self.shell(["api", "graphql", "--paginate", "--slurp", "-f", f"query={THREADS}", "-F", f"owner={owner}", "-F", f"name={name}", "-F", f"number={number}"]) or "[]")
+        return [node for page in pages for node in page["data"]["repository"]["pullRequest"]["reviewThreads"]["nodes"]]
 
     def repo(self) -> str:
         return json.loads(self.shell(["repo", "view", "--json", "nameWithOwner"]))["nameWithOwner"]

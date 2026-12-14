@@ -4,7 +4,7 @@
 import json
 import unittest
 
-from opensdlc.reviewing import GitHubReviews, PullRequestPublisher, Tally, key_counts, publish, rated_comments, tallies, tuning
+from opensdlc.reviewing import GitHubReviews, PullRequestPublisher, Tally, earlier_findings, key_counts, publish, rated_comments, tallies, tuning, unthreaded
 
 
 def pr(number, findings, nit=0):
@@ -95,6 +95,34 @@ class Publishing(unittest.TestCase):
         self.assertEqual(rated_comments([{"user": {"login": "bot"}, "body": f.comment(), "reactions": {"+1": 1}}], frozenset())[0].key, "missing-auth-check")
 
 
+def thread(body, up=0, down=0, outdated=False, replies=(), path="src/a.ts", line=12):
+    votes = [{"content": "THUMBS_UP", "reactors": {"totalCount": up}}, {"content": "THUMBS_DOWN", "reactors": {"totalCount": down}}]
+    comments = [{"author": {"login": "bot"}, "body": body, "reactionGroups": votes}]
+    comments += [{"author": {"login": login}, "body": text, "reactionGroups": []} for login, text in replies]
+    return {"path": path, "line": line, "originalLine": line, "isOutdated": outdated, "comments": {"nodes": comments}}
+
+
+class Earlier(unittest.TestCase):
+    def test_each_finding_takes_its_status_from_votes_changed_lines_and_replies(self):
+        tag = "**[spec · nit · unpinned-context]** Pin the ADR.\n\nPolicy: `x`"
+        found = earlier_findings([
+            thread(tag, down=1, replies=[("pat", "We pin ADRs at the plan stage.")]),
+            thread(tag, up=1),
+            thread(tag, outdated=True),
+            thread(tag, replies=[("pat", "Done in another file.")]),
+            thread(tag, replies=[("bot", "A note from the reviewer itself.")]),
+            thread("A person's own comment."),
+        ])
+        self.assertEqual([f.status for f in found], ["declined", "fixed", "fixed", "answered", "open"])
+        self.assertEqual(found[0].marker(), {"finding": "**[spec · nit · unpinned-context]**", "file": "src/a.ts", "line": 12, "summary": "Pin the ADR.",
+                                             "status": "declined", "replies": ["We pin ADRs at the plan stage."]})
+
+    def test_a_finding_the_last_tally_listed_without_a_thread_is_carried_as_listed(self):
+        threaded = earlier_findings([thread("**[security · important · missing-auth-check]** No auth.")])
+        tally = Tally.of({"findings": [finding(), finding("nit", "whole-file", line=None)]}).marker()
+        self.assertEqual([(f.tag, f.status) for f in unthreaded(tally, threaded)], [("**[security · nit · whole-file]**", "listed")])
+
+
 class Client(unittest.TestCase):
     def test_a_rejected_inline_comment_is_reported_not_raised(self):
         def shell(args):
@@ -113,6 +141,15 @@ class Client(unittest.TestCase):
             return "{}"
         PullRequestPublisher(shell, "o/r", 4, "abc").upsert("new")
         self.assertEqual(calls[-1], ["api", "-X", "PATCH", "repos/o/r/issues/comments/7", "-f", "body=new"])
+
+    def test_review_threads_flatten_paginated_pages(self):
+        page = {"data": {"repository": {"pullRequest": {"reviewThreads": {"nodes": [{"path": "a"}]}}}}}
+        calls = []
+        github = GitHubReviews(lambda args: calls.append(args) or json.dumps([page, page]))
+        self.assertEqual(github.threads("o/r", 4), [{"path": "a"}, {"path": "a"}])
+        self.assertEqual(calls[0][:4], ["api", "graphql", "--paginate", "--slurp"])
+        self.assertIn("-F", calls[0])
+        self.assertEqual(calls[0][-6:], ["-F", "owner=o", "-F", "name=r", "-F", "number=4"])
 
     def test_inline_comments_flatten_paginated_pages(self):
         github = GitHubReviews(lambda args: json.dumps([[{"id": 1}], [{"id": 2}]]))
