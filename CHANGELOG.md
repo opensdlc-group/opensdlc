@@ -2,6 +2,12 @@
 
 OpenSDLC follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version can change how a stage behaves; read the notes before you move your pin.
 
+## Unreleased
+
+### Fixed
+
+- Editing a pull request's title or description no longer cancels the checks run for its latest push. The edit's own run waits for it and then runs, so `plan-match` still reads the new description.
+
 ## 0.7.3 (2026-12-14)
 
 ### Changed

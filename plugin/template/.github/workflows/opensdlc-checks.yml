@@ -9,7 +9,8 @@ permissions:
   contents: read
 concurrency:
   group: opensdlc-checks-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  # An edit can change the description plan-match reads, so it runs too, but after the run for the push rather than in place of it.
+  cancel-in-progress: ${{ github.event.action != 'edited' }}
 jobs:
   artifacts:
     runs-on: ubuntu-latest
