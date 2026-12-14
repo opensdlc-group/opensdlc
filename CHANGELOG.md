@@ -8,7 +8,7 @@ OpenSDLC follows [Semantic Versioning](https://semver.org). Until 1.0, a minor v
 
 - Editing a pull request's title or description no longer cancels the checks run for its latest push. The edit's own run waits for it and then runs, so `plan-match` still reads the new description.
 - A pull request that changes knowledge and, in the same pull request, reopens or re-pins a change it affects now passes `plan-match`. A `plan.md` whose only edits are its status or its pins is not taken as work on that change; marking it implemented, editing its text, or naming the change with `Change: <id>` still is.
-- A fresh adoption passes its own static-analysis scan. Dependabot waits 7 days before proposing a new version, as the scan asks. The five findings that are deliberate are silenced where they occur, each with its reason: the checks and approvals workflows check out a pull request only to read it, an eval case runs a shell command line by design, and the monitor's URL comes from the repository's own config. OpenSDLC's CI now runs the same scan on the template.
+- A fresh adoption passes its own static-analysis scan. Dependabot waits 7 days before proposing a new version, as the scan asks. The six findings that are deliberate are silenced where they occur, each with its reason: the checks, approvals and CI triage workflows check out a pull request only to read it, an eval case runs a shell command line by design, and the monitor's URL comes from the repository's own config. OpenSDLC's CI now runs the same scan on the template.
 
 ## 0.7.3 (2026-12-14)
 
