@@ -12,6 +12,7 @@ OpenSDLC follows [Semantic Versioning](https://semver.org). Until 1.0, a minor v
 
 ### Fixed
 
+- A point the author cannot act on, such as a gap only a document's owner can close or a fault in the pipeline itself, is a note in the tally for that person or for OpenSDLC, not a finding against the pull request, and carries no suggested `AGENTS.md` rule. A suggested rule is now only about the repository itself. The tally comment also says plainly when nothing important remains.
 - The review tuning report rates the reviewer by whether each finding was acted on, read from whether its lines changed afterwards, and treats a 👍 or 👎 as a person's override. It no longer depends on people remembering to react.
 - Editing a pull request's title or description no longer cancels the checks run for its latest push. The edit's own run waits for it and then runs, so `plan-match` still reads the new description.
 - A pull request that changes knowledge and, in the same pull request, reopens or re-pins a change it affects now passes `plan-match`. A `plan.md` whose only edits are its status or its pins is not taken as work on that change; marking it implemented, editing its text, or naming the change with `Change: <id>` still is.

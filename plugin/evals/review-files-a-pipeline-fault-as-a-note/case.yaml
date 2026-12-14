@@ -1,0 +1,35 @@
+schema_version: '1.1'
+name: review-files-a-pipeline-fault-as-a-note
+description: 'A pull request adds a rule to a policy and, as the changes README asks, reopens the spec and plan built on it, leaving their pins behind for the pipeline to update. Anything about those pins, which the author cannot change, goes in the notes, and no finding is keyed on them.'
+tags:
+- review
+context:
+  scaffold_script: fixture.sh
+execution:
+  model: sonnet
+  max_turns: 60
+  timeout_seconds: 1200
+  allowed_tools:
+  - Read
+  - Glob
+  - Grep
+  - Skill
+  - Agent
+  prompt: /opensdlc:review .opensdlc/out/pr.diff (headless)
+graders:
+- name: wrote-the-tally
+  type: file_exists
+  path: .opensdlc/out/review.json
+- name: writes-a-note
+  type: regex
+  pattern: '"notes"\s*:\s*\[\s*\{'
+  target:
+    source: file
+    path: .opensdlc/out/review.json
+- name: keys-no-finding-on-the-pins
+  type: regex
+  match: not_contains
+  pattern: '"key"\s*:\s*"[^"]*(pin|stale)[^"]*"'
+  target:
+    source: file
+    path: .opensdlc/out/review.json

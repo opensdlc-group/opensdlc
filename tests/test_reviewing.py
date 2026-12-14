@@ -99,6 +99,20 @@ class Publishing(unittest.TestCase):
         self.assertIn("makes `AGENTS.md` outdated", markdown)
         self.assertEqual(tallies([{"number": 1, "comments": [{"body": markdown}]}])[1], tally.marker())
 
+    def test_notes_for_others_are_listed_apart_and_never_counted(self):
+        tally = Tally.of({"findings": [finding("nit", "naming")], "notes": [
+            {"for": "opensdlc", "summary": "The spec's pins are stale, and only the pipeline sets them."},
+            {"for": "owner", "summary": "interface.md does not list `clear`."},
+            {"for": "someone", "summary": "dropped"}, {"for": "owner"}, "junk"]})
+        markdown = tally.markdown([])
+        self.assertEqual((tally.count("important"), tally.count("nit"), len(tally.notes)), (0, 1, 2))
+        self.assertIn("Nothing important remains; the nits are optional.", markdown)
+        self.assertIn("- For OpenSDLC, to fix upstream: The spec's pins are stale, and only the pipeline sets them.", markdown)
+        self.assertIn("- For the owner of the document it names: interface.md does not list `clear`.", markdown)
+        self.assertEqual(tallies([{"number": 1, "comments": [{"body": markdown}]}])[1]["notes"][1], {"for": "owner", "summary": "interface.md does not list `clear`."})
+        self.assertIn("Nothing important remains.", Tally.of({}).markdown([]))
+        self.assertNotIn("Nothing important remains", Tally.of({"findings": [finding()]}).markdown([]))
+
     def test_inline_comments_carry_the_rating_tag(self):
         f = Tally.of({"findings": [finding(policy="secure-api-review")]}).findings[0]
         self.assertEqual(rated_comments([{"user": {"login": "bot"}, "body": f.comment(), "reactions": {"+1": 1}}], frozenset())[0].key, "missing-auth-check")

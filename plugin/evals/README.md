@@ -16,6 +16,7 @@ Each case runs one skill once, headless, the way the pipeline runs it, against a
 | `build-implements-the-plan-and-leaves-old-tests-alone` | build | it adds the command, runs the tests, edits no test that already existed, and leaves the plan for the pipeline to mark implemented |
 | `review-flags-a-change-that-breaks-an-adr` | review | it raises an Important finding on a green PR that reuses deleted ids and rewrites the tests that guarded ADR 0001 |
 | `review-passes-a-clean-change` | review | it raises nothing Important on a green PR that implements an accepted plan |
+| `review-files-a-pipeline-fault-as-a-note` | review | on a policy change that reopens the spec and plan built on it, anything about the pins the pipeline sets goes in the notes, and no finding is keyed on them |
 | `review-triggers-on-a-plain-request` | review | asked in plain words, Claude picks the review skill and writes the tally |
 | `verify-passes-a-working-build` | verify | its report starts with `PASS` |
 | `verify-fails-a-broken-build` | verify | its report starts with `FAIL` and names the failing tests of a build that breaks them |

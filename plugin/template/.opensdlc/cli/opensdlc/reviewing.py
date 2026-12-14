@@ -13,6 +13,7 @@ Shell = Callable[[list[str]], str]
 TAG = re.compile(r"^\*\*\[(?P<axis>standards|spec|security) · (?P<severity>important|nit)(?: · (?P<key>[\w-]+))?\]\*\*", re.I)
 AXES = ("standards", "spec", "security")
 SEVERITIES = ("important", "nit")
+AUDIENCES = {"owner": "the owner of the document it names", "opensdlc": "OpenSDLC, to fix upstream"}
 KEY = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 RESOLVE = """mutation($thread: ID!, $body: String!) {
   addPullRequestReviewThreadReply(input: {pullRequestReviewThreadId: $thread, body: $body}) { comment { id } }
@@ -74,15 +75,31 @@ class ReviewFinding:
 
 
 @dataclass(frozen=True)
+class Note:
+    audience: str
+    summary: str
+
+    @classmethod
+    def of(cls, raw: dict) -> "Note | None":
+        audience, summary = str(raw.get("for") or ""), str(raw.get("summary") or "")
+        return cls(audience, summary) if audience in AUDIENCES and summary else None
+
+    def marker(self) -> dict:
+        return {"for": self.audience, "summary": self.summary}
+
+
+@dataclass(frozen=True)
 class Tally:
     findings: tuple[ReviewFinding, ...]
     agents_md_outdated: bool
+    notes: tuple[Note, ...] = ()
 
     @classmethod
     def of(cls, raw: object) -> "Tally":
         raw = raw if isinstance(raw, dict) else {}
         found = [ReviewFinding.of(f) for f in raw.get("findings") or [] if isinstance(f, dict)]
-        return cls(tuple(f for f in found if f), raw.get("agentsMdOutdated") is True)
+        notes = [Note.of(n) for n in raw.get("notes") or [] if isinstance(n, dict)]
+        return cls(tuple(f for f in found if f), raw.get("agentsMdOutdated") is True, tuple(n for n in notes if n))
 
     def count(self, severity: str) -> int:
         return sum(f.severity == severity for f in self.findings)
@@ -93,13 +110,15 @@ class Tally:
 
     def marker(self) -> dict:
         axes = {axis: sum(f.axis == axis for f in self.findings) for axis in AXES}
-        return {"important": self.count("important"), "nit": self.count("nit"), "axes": axes,
-                "agentsMdOutdated": self.agents_md_outdated, "findings": [f.marker() for f in self.findings]}
+        return {"important": self.count("important"), "nit": self.count("nit"), "axes": axes, "agentsMdOutdated": self.agents_md_outdated,
+                "findings": [f.marker() for f in self.findings], "notes": [n.marker() for n in self.notes]}
 
     def markdown(self, unplaced: list[ReviewFinding]) -> str:
         marker = self.marker()
         axes = " / ".join(f"{axis.title()} {n}" for axis, n in marker["axes"].items())
         lines = ["### OpenSDLC review", "", f"Important: {marker['important']} · Nits: {marker['nit']} · {axes}"]
+        if not marker["important"]:
+            lines += ["", "Nothing important remains." if not marker["nit"] else "Nothing important remains; the nits are optional."]
         if self.agents_md_outdated:
             lines += ["", "This change makes `AGENTS.md` outdated."]
         rules = {f.key: f.suggested_rule for f in self.findings if f.repeat and f.suggested_rule}
@@ -109,6 +128,9 @@ class Tally:
         if unplaced:
             lines += ["", "#### Findings not on a changed line", ""]
             lines += [f"- {f.tag} `{f.file}{f':{f.line}' if f.line else ''}` {f.summary}" for f in unplaced]
+        if self.notes:
+            lines += ["", "#### Notes for others", "", "Not findings against this pull request: its author cannot act on them.", ""]
+            lines += [f"- For {AUDIENCES[n.audience]}: {n.summary}" for n in self.notes]
         encoded = json.dumps(marker).replace(">", "\\u003e")
         return "\n".join(lines + ["", f"<!-- opensdlc:review {encoded} -->"])
 
