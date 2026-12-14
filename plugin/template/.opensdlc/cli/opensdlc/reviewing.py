@@ -14,12 +14,16 @@ TAG = re.compile(r"^\*\*\[(?P<axis>standards|spec|security) · (?P<severity>impo
 AXES = ("standards", "spec", "security")
 SEVERITIES = ("important", "nit")
 KEY = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+RESOLVE = """mutation($thread: ID!, $body: String!) {
+  addPullRequestReviewThreadReply(input: {pullRequestReviewThreadId: $thread, body: $body}) { comment { id } }
+  resolveReviewThread(input: {threadId: $thread}) { thread { isResolved } }
+}"""
 THREADS = """query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $number) {
       reviewThreads(first: 100, after: $endCursor) {
         nodes {
-          path line originalLine isOutdated
+          id path line originalLine isOutdated isResolved
           comments(first: 50) { nodes { author { login } body reactionGroups { content reactors { totalCount } } } }
         }
         pageInfo { hasNextPage endCursor }
@@ -166,6 +170,19 @@ def earlier_findings(threads: list[dict]) -> list[EarlierFinding]:
     return found
 
 
+def cleared(threads: list[dict], tally: "Tally") -> list[str]:
+    raised = {(f.key, f.file) for f in tally.findings}
+    found = []
+    for thread in threads:
+        comments = (thread.get("comments") or {}).get("nodes") or []
+        tag = TAG.match(comments[0].get("body", "")) if comments else None
+        author = (comments[0].get("author") or {}).get("login") if comments else None
+        answered = any((c.get("author") or {}).get("login") != author for c in comments[1:])
+        if tag and not thread.get("isResolved") and not answered and (tag["key"], thread.get("path")) not in raised:
+            found.append(thread["id"])
+    return found
+
+
 def unthreaded(tally: dict, threaded: list[EarlierFinding]) -> list[EarlierFinding]:
     seen = {(f.tag, f.file) for f in threaded}
     found = []
@@ -183,6 +200,11 @@ class Rated:
     key: str
     up: int
     down: int
+    acted: bool
+
+    @property
+    def useful(self) -> bool:
+        return self.up > self.down if self.up != self.down else self.acted
 
 
 def rated_comments(raw: list[dict], reviewers: frozenset[str]) -> list[Rated]:
@@ -192,7 +214,7 @@ def rated_comments(raw: list[dict], reviewers: frozenset[str]) -> list[Rated]:
         tag = TAG.match(comment.get("body", ""))
         if tag and (not reviewers or login in reviewers):
             reactions = comment.get("reactions") or {}
-            found.append(Rated(tag["axis"].lower(), tag["severity"].lower(), tag["key"] or "", reactions.get("+1", 0), reactions.get("-1", 0)))
+            found.append(Rated(tag["axis"].lower(), tag["severity"].lower(), tag["key"] or "", reactions.get("+1", 0), reactions.get("-1", 0), comment.get("line") is None))
     return found
 
 
@@ -200,20 +222,20 @@ def tuning(rated: list[Rated], tallies_: dict[int, dict], nit_cap: int) -> tuple
     by_axis = defaultdict(lambda: [0, 0])
     disliked = Counter()
     for r in rated:
-        by_axis[r.axis][0] += r.up
-        by_axis[r.axis][1] += r.down
+        by_axis[r.axis][0] += r.useful
+        by_axis[r.axis][1] += 1
         if r.down > r.up and r.key:
             disliked[r.key] += 1
-    precision = {axis: up / (up + down) for axis, (up, down) in by_axis.items() if up + down}
+    precision = {axis: useful / total for axis, (useful, total) in by_axis.items()}
     nits = [int(t.get("nit", 0)) for t in tallies_.values()]
     nit_mean = sum(nits) / len(nits) if nits else 0.0
-    suggestions = [f"Tighten the {axis} axis in REVIEW.md: only {p:.0%} of rated findings were useful." for axis, p in sorted(precision.items()) if p < 0.6]
+    suggestions = [f"Tighten the {axis} axis in REVIEW.md: only {p:.0%} of its findings were acted on." for axis, p in sorted(precision.items()) if p < 0.6]
     if nit_mean > nit_cap * 0.8:
         suggestions.append(f"Nits average {nit_mean:.1f} per PR against a cap of {nit_cap}; lower the cap or move recurring nits into lint.")
     suggestions += [f"Findings keyed `{key}` were voted down {n} times; add it to Do not report or fix the rule behind it." for key, n in disliked.most_common(5) if n >= 2]
     data = {"precision": precision, "ratings": len(rated), "reviews": len(tallies_), "nitMean": nit_mean, "disliked": dict(disliked), "suggestions": suggestions}
-    lines = ["## OpenSDLC review tuning", "", f"{len(tallies_)} reviews, {len(rated)} rated findings (👍/👎 on the reviewer's inline comments).", ""]
-    lines += [f"- **{axis}**: {p:.0%} useful" for axis, p in sorted(precision.items())] or ["- No findings were rated. Ask reviewers to react 👍 or 👎 to OpenSDLC's inline comments."]
+    lines = ["## OpenSDLC review tuning", "", f"{len(tallies_)} reviews, {len(rated)} inline findings. A finding counts as acted on when its lines changed afterwards; a 👍 or 👎 on it overrides that.", ""]
+    lines += [f"- **{axis}**: {p:.0%} acted on" for axis, p in sorted(precision.items())] or ["- The reviewer posted no inline findings."]
     lines += ["", "### Suggested changes", ""] + ([f"- {s}" for s in suggestions] or ["- None this month."])
     return data, "\n".join(lines)
 
@@ -253,6 +275,15 @@ class PullRequestPublisher:
             return False
         return True
 
+    def resolve_cleared(self, tally: Tally) -> int:
+        try:
+            for thread in (ids := cleared(GitHubReviews(self.shell).threads(self.repo, self.number), tally)):
+                self.shell(["api", "graphql", "-f", f"query={RESOLVE}", "-f", f"thread={thread}", "-f", f"body=Cleared in {self.head}: this finding did not come back."])
+        except RuntimeError as error:
+            print(f"::warning::Findings that did not come back could not all be resolved, so their threads stay open. {error}")
+            return 0
+        return len(ids)
+
     def upsert(self, body: str) -> None:
         pages = json.loads(self.shell(["api", f"repos/{self.repo}/issues/{self.number}/comments", "--paginate", "--slurp"]) or "[]")
         mine = [c for page in pages for c in page if (c.get("user") or {}).get("type") == "Bot" and markers(c.get("body", ""), "review")]
@@ -263,6 +294,7 @@ class PullRequestPublisher:
 
 
 def publish(tally: Tally, target: PullRequestPublisher, nit_cap: int) -> str:
+    target.resolve_cleared(tally)
     unplaced = [f for f in tally.selected(nit_cap) if f.line is None or not target.inline(f)]
     markdown = tally.markdown(unplaced)
     target.upsert(markdown)

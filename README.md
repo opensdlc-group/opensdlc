@@ -44,7 +44,7 @@ It implements the process described in Anthropic's [AI-native SDLC playbook](htt
 | `opensdlc-approvals` | Every PR and review | Sets the `opensdlc/approvals` status: waiting until each artifact the PR accepts has its required approvals on the latest commit |
 | `opensdlc-intake` | Issue labelled `intent` | Drafts an intent from the ticket and opens it as a PR linked back to the issue |
 | `opensdlc-advance` | Push to main touching `changes/` | Runs the next stage for each newly accepted artifact, then the confidence gate in a session of its own (which verifies a build before it judges), and opens the result as a PR |
-| `opensdlc-review` | Every PR | Standards, Spec and Security axes against `REVIEW.md`, the change's artifacts and its policies; inline findings; tally with suggested `AGENTS.md` rules for repeats |
+| `opensdlc-review` | Every PR | Standards, Spec and Security axes against `REVIEW.md`, the change's artifacts and its policies; inline findings; resolves its own findings that do not come back; tally with suggested `AGENTS.md` rules for repeats |
 | `opensdlc-claude` | `@claude` from a member | Fix loop on review comments |
 | `opensdlc-evals` | Agent configuration changes; nightly | Runs every case several times and fails on a drop against main's last run |
 | `opensdlc-security` | Every PR; weekly | Secret, dependency and static-analysis scans |
@@ -52,7 +52,7 @@ It implements the process described in Anthropic's [AI-native SDLC playbook](htt
 | `opensdlc-monitor` | Hourly | Deterministic band detection; on breach, Claude diagnoses into a draft `intent.md` PR and may trigger a pre-approved runbook |
 | `opensdlc-rollback-drill` | Weekly | Rehearses `rollback-deploy` against staging |
 | `opensdlc-knowledge-sync` | Weekly | Syncs shared organization knowledge into `knowledge/org/` as a PR |
-| `opensdlc-review-tuning` | Monthly | Rates the reviewer from 👍/👎 reactions and suggests `REVIEW.md` changes |
+| `opensdlc-review-tuning` | Monthly | Rates the reviewer by whether its findings were acted on, with a 👍 or 👎 as a person's override, and suggests `REVIEW.md` changes |
 | `opensdlc-metrics` | Weekly | Collects every indicator against the previous window and the pre-adoption baseline |
 
 **A claude.ai skill** (`claude-ai/opensdlc-intent/`) so product owners and other non-engineers can capture an intent in claude.ai and hand it over through the GitHub connector or as a download.
