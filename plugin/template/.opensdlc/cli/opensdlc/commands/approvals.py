@@ -3,7 +3,7 @@
 
 import os
 
-from ..approvals import CONTEXT, ApprovalRules, CommitStatus, Directory, Status, approvers, evaluate, pull_request, report, run_gh, settle
+from ..approvals import CONTEXT, ApprovalRules, CommitStatus, Directory, approvers, evaluate, failure_reported, pull_request, report, run_gh, settle
 from ..gitio import Git
 from ..knowledge import Knowledge
 from .base import Command, step_summary
@@ -24,12 +24,8 @@ class ApprovalsCommand(Command):
 
     def run(self, args, root, config):
         target = CommitStatus(run_gh, os.environ["GH_REPO"], args.publish, run_url()) if args.publish else None
-        try:
+        with failure_reported(target):
             verdicts = self.verdicts(args, root, config)
-        except RuntimeError:
-            if target:
-                target.publish(Status.broken())
-            raise
         markdown = report(verdicts)
         step_summary(markdown)
         print(markdown)

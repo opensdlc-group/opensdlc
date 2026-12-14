@@ -9,7 +9,7 @@ from test_artifacts import change, set_status
 from test_knowledge import policy
 
 from opensdlc import planmatch
-from opensdlc.approvals import CONTEXT, ApprovalRules, CommitStatus, Directory, Requirement, Status, Verdict, approvers, evaluate, report, required_reviewers, settle
+from opensdlc.approvals import CONTEXT, ApprovalRules, CommitStatus, Directory, Requirement, Status, Verdict, approvers, evaluate, failure_reported, report, required_reviewers, settle
 from opensdlc.artifacts import Change
 from opensdlc.gitio import Git
 from opensdlc.knowledge import Knowledge
@@ -201,12 +201,22 @@ class Reporting(unittest.TestCase):
         self.assertEqual(calls, [["api", "repos/o/r/statuses/abc123", "-f", "state=pending", "-f", "context=opensdlc/approvals",
                                   "-f", "description=Waiting for approval from: tech-leads", "-f", "target_url=https://github.example/o/r/actions/runs/7"]])
 
+    def test_any_failure_to_judge_sets_the_error_status_and_fails_the_run(self):
+        calls = []
+        with self.assertRaises(KeyError):
+            with failure_reported(CommitStatus(calls.append, "o/r", "abc123", "")):
+                raise KeyError("approvals")
+        self.assertEqual([call[call.index("-f") + 1] for call in calls], ["state=error"])
+
     def test_the_run_carries_the_verdict_when_no_status_can_be_written(self):
         def read_only(args):
             raise RuntimeError("HTTP 403: Resource not accessible by integration")
         for target in (CommitStatus(read_only, "o/r", "abc123", ""), None):
             self.assertEqual(settle([verdict("tech-leads")], target), 1)
             self.assertEqual(settle([verdict("tech-leads", "lee")], target), 0)
+            with self.assertRaises(KeyError):
+                with failure_reported(target):
+                    raise KeyError("approvals")
 
 
 class PlanMatch(unittest.TestCase):
