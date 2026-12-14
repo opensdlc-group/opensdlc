@@ -186,7 +186,7 @@ class Reporting(unittest.TestCase):
         self.assertEqual(waiting, Status("pending", "Waiting for approval from: owner of security, tech-leads"))
         self.assertEqual(Status.of([verdict("product-owners", "pat")]), Status("success", "Every required approval is on the latest commit"))
         self.assertEqual(Status.of([]), Status("success", "Nothing in this pull request needs acceptance approval"))
-        self.assertEqual(Status.broken(RuntimeError("Cannot read members of @org/po")), Status("error", "Cannot read members of @org/po"))
+        self.assertEqual(Status.broken(), Status("error", "Approvals could not be checked. The run's log says why."))
 
     def test_a_description_is_cut_to_what_github_takes(self):
         status = Status.of([verdict(f"owner of a-policy-with-a-long-name-{n}") for n in range(9)])

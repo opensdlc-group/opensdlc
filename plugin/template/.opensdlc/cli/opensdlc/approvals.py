@@ -16,7 +16,8 @@ from .knowledge import Knowledge
 
 Shell = Callable[[list[str]], str]
 CONTEXT = "opensdlc/approvals"
-# GitHub's reference states no limit on a status description. Zuul and ofborg both found it refuses more than 140 characters.
+# GitHub's reference names no limit on a status description. Zuul reports GitHub refusing more than 140 characters in its testing:
+# https://opendev.org/zuul/zuul/commit/fb6cc99768104e40bc3c709dfe8a0c8ad09e6123
 DESCRIPTION_LIMIT = 140
 
 
@@ -153,8 +154,8 @@ class Status:
         return cls("success", "Every required approval is on the latest commit" if verdicts else "Nothing in this pull request needs acceptance approval")
 
     @classmethod
-    def broken(cls, error: Exception) -> "Status":
-        return cls("error", fit(str(error)))
+    def broken(cls) -> "Status":
+        return cls("error", "Approvals could not be checked. The run's log says why.")
 
 
 class CommitStatus:

@@ -10,6 +10,7 @@ on:
 permissions:
   contents: read
   pull-requests: read
+  # Only to set the opensdlc/approvals status on the commit it judged.
   statuses: write
 concurrency:
   group: opensdlc-approvals-${{ github.event.pull_request.number }}

@@ -26,9 +26,9 @@ class ApprovalsCommand(Command):
         target = CommitStatus(run_gh, os.environ["GH_REPO"], args.publish, run_url()) if args.publish else None
         try:
             verdicts = self.verdicts(args, root, config)
-        except RuntimeError as error:
+        except RuntimeError:
             if target:
-                target.publish(Status.broken(error))
+                target.publish(Status.broken())
             raise
         markdown = report(verdicts)
         step_summary(markdown)
