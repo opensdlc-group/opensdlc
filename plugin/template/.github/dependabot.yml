@@ -9,6 +9,8 @@ updates:
       - /.github/actions/opensdlc-sandbox
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       actions:
         patterns: ["*"]

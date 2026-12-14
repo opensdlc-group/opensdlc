@@ -50,6 +50,8 @@ class Check(ABC):
 class CommandCheck(Check):
     def evaluate(self, run: Run) -> Outcome:
         env = {k: v for k, v in os.environ.items() if k not in SECRET_ENV}
+        # An eval case's run is a shell command line, as a workflow step's is, and it runs without the secrets.
+        # nosemgrep: python.lang.security.audit.subprocess-shell-true.subprocess-shell-true
         result = subprocess.run(self.spec["run"], shell=True, cwd=run.worktree, env=env, capture_output=True, text=True, timeout=self.spec.get("timeout", 600))
         return Outcome(self.label, result.returncode == 0, (result.stdout + result.stderr)[-2000:])
 

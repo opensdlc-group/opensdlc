@@ -59,6 +59,26 @@ jobs:
           git init -q
           "$(go env GOPATH)/bin/actionlint"
 
+  template-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install --require-hashes -r .github/ci/python/semgrep.txt
+      - name: Scan the template as a fresh adoption's security workflow does
+        run: |
+          scan="$RUNNER_TEMP/template"
+          mkdir -p "$scan"
+          cp -R plugin/template/. "$scan/"
+          cd "$scan"
+          git init -q
+          git add -A
+          semgrep scan --config p/default --metrics off --error
+
   bench-references:
     runs-on: ubuntu-latest
     steps:
