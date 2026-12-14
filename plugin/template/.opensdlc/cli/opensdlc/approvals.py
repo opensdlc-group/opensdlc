@@ -4,7 +4,8 @@
 import json
 import os
 import subprocess
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -16,7 +17,8 @@ from .knowledge import Knowledge
 
 Shell = Callable[[list[str]], str]
 CONTEXT = "opensdlc/approvals"
-# GitHub's reference states no limit on a status description. Zuul and ofborg both found it refuses more than 140 characters.
+# GitHub's reference names no limit on a status description. Zuul reports GitHub refusing more than 140 characters in its testing:
+# https://opendev.org/zuul/zuul/commit/fb6cc99768104e40bc3c709dfe8a0c8ad09e6123
 DESCRIPTION_LIMIT = 140
 
 
@@ -153,8 +155,8 @@ class Status:
         return cls("success", "Every required approval is on the latest commit" if verdicts else "Nothing in this pull request needs acceptance approval")
 
     @classmethod
-    def broken(cls, error: Exception) -> "Status":
-        return cls("error", fit(str(error)))
+    def broken(cls) -> "Status":
+        return cls("error", "Approvals could not be checked. The run's log says why.")
 
 
 class CommitStatus:
@@ -164,23 +166,32 @@ class CommitStatus:
         self.sha = sha
         self.url = url
 
-    def publish(self, status: Status) -> None:
+    def publish(self, status: Status) -> bool:
         fields = [f"state={status.state}", f"context={CONTEXT}", f"description={status.description}"]
         if self.url:
             fields.append(f"target_url={self.url}")
-        self.shell(["api", f"repos/{self.repo}/statuses/{self.sha}", *(part for field in fields for part in ("-f", field))])
+        try:
+            self.shell(["api", f"repos/{self.repo}/statuses/{self.sha}", *(part for field in fields for part in ("-f", field))])
+        except Exception as error:
+            print(f"::warning::The {CONTEXT} status could not be written, so this run's own result carries the verdict. {error}")
+            return False
+        return True
 
 
 def settle(verdicts: list[Verdict], target: CommitStatus | None) -> int:
-    carried = 0 if all(v.met for v in verdicts) else 1
-    if target is None:
-        return carried
+    if target is not None and target.publish(Status.of(verdicts)):
+        return 0
+    return 0 if all(v.met for v in verdicts) else 1
+
+
+@contextmanager
+def failure_reported(target: CommitStatus | None) -> Iterator[None]:
     try:
-        target.publish(Status.of(verdicts))
-    except RuntimeError as error:
-        print(f"::warning::The {CONTEXT} status could not be written, so this run's own result carries the verdict. {error}")
-        return carried
-    return 0
+        yield
+    except Exception:
+        if target is not None:
+            target.publish(Status.broken())
+        raise
 
 
 def person(actor: dict | None) -> str | None:
