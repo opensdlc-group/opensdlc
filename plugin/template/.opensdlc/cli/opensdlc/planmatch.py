@@ -27,6 +27,15 @@ def referenced_changes(changed: list[str], body: str) -> list[str]:
     return sorted(ids)
 
 
+def works_on_plan(root: Path, change: str, before: Callable[[str], str | None]) -> bool:
+    path = f"{CHANGES_DIR}/{change}/plan.md"
+    text, head = before(path), root / path
+    if text is None or not head.is_file():
+        return True
+    was, now = Artifact.parse(KINDS["plan"], head, text), Artifact.read(KINDS["plan"], head)
+    return now.body != was.body or (now.status == "implemented" and was.status != "implemented")
+
+
 def accepted_at_base(root: Path, change: str, before: Callable[[str], str | None]) -> bool:
     path = f"{CHANGES_DIR}/{change}/plan.md"
     text = before(path)
@@ -39,7 +48,8 @@ def check(root: Path, changed: list[str], body: str, config: dict, before: Calla
     implementation = [p for p in changed if not p.startswith(f"{CHANGES_DIR}/") and not matches(p, ignored)]
     if not implementation:
         return PlanMatch(True, "No implementation files changed.")
-    ids = referenced_changes(changed, body)
+    named = set(CHANGE_LINE.findall(body or ""))
+    ids = [i for i in referenced_changes(changed, body) if i in named or works_on_plan(root, i, before)]
     if not ids:
         if settings.get("required"):
             return PlanMatch(False, "This PR changes code but references no change. Add `Change: <id>` to the description, or include the plan.")
