@@ -9,6 +9,7 @@
   - [ ] `approvals.groups`: the teams or logins that accept intents, specs and plans.
   - [ ] `stages.build.allowedTools`: the repo's real build, test and lint commands, and the command that runs one test file, written as `AGENTS.md` shows them.
   - [ ] `stages.verify.allowedTools`: the same build, test and lint commands, and the one command that starts the app, exercises it and stops it, since every sandboxed command gets its own network. Check that command runs inside the sandbox: a tool that listens on a Unix socket, such as the `tsx` command, cannot.
+  - [ ] `stages.plan.allowedTools`: a `WebFetch(domain:…)` rule for the documentation host of each framework and library this repo builds on, and for its package registry if that is not npm or PyPI.
   - [ ] `stages.<stage>.model` for any stage that should not run on the account's default model, such as `"haiku"`.
   - [ ] `metrics`: agent signals, CI workflow, incident source, release gate job, ticket label, and `adoptedAt` (today) so the report keeps a pre-adoption baseline.
 - [ ] `AGENTS.md`: real commands with healthy output, under a page.

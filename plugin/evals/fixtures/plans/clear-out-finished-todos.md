@@ -44,6 +44,9 @@ Tests come first at the one seam the spec names: `./todo` run as a subprocess wi
 - **Unit tests per module.** The spec chooses the command line as the only seam; module tests would pin internals.
 - **Tickets per slice.** The team works from this change folder; none created.
 
+## Sources
+None: the plan relies only on the Python 3.12 standard library, as `AGENTS.md` requires, and the repository's own code.
+
 ## Proof
 Run from the repository root:
 

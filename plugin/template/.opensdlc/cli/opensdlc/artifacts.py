@@ -36,6 +36,8 @@ class ArtifactKind:
     fields: tuple[str, ...]
     sections: tuple[str, ...]
     after: str | None = None
+    # Sections added after artifacts were first decided; one decided earlier may lack them, and editing it would stale its pins.
+    draft_only: tuple[str, ...] = ()
 
     @property
     def filename(self) -> str:
@@ -73,8 +75,9 @@ KINDS: dict[str, ArtifactKind] = {
             name="plan",
             statuses=("draft", "accepted", "implemented", "rejected"),
             fields=("spec", "context", "risk"),
-            sections=("Files that change", "Slices", "Risks", "Alternatives considered", "Proof"),
+            sections=("Files that change", "Slices", "Risks", "Alternatives considered", "Sources", "Proof"),
             after="spec",
+            draft_only=("Sources",),
         ),
     )
 }
@@ -163,6 +166,8 @@ class Artifact:
             if value.startswith("<") and name != "context":
                 found.append(f"{self.path}: frontmatter field '{name}' still holds a template placeholder")
         for section in self.kind.sections:
+            if section in self.kind.draft_only and self.status != "draft":
+                continue
             if section not in self.document.headings:
                 found.append(f"{self.path}: missing section '## {section}'")
         if PLACEHOLDER.search(self.body):
