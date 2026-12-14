@@ -2,7 +2,7 @@
 
 OpenSDLC follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version can change how a stage behaves; read the notes before you move your pin.
 
-## Unreleased
+## 0.7.3 (2026-12-14)
 
 ### Changed
 
@@ -10,6 +10,7 @@ OpenSDLC follows [Semantic Versioning](https://semver.org). Until 1.0, a minor v
   - On the pull request that makes this upgrade, `report` fails after a review, because the base branch's CLI is older. It clears on merge.
   - A review on a fork's pull request cannot write a status. That run's own result carries the verdict.
 - A review that only comments, as every reply to a review comment is, no longer starts an approvals run, cancels one, or replaces one waiting to start.
+- To upgrade, copy `.github/workflows/opensdlc-approvals.yml` and `.opensdlc/cli/` again as well as moving the pin. No default changed.
 
 ## 0.7.2 (2026-12-10)
 
