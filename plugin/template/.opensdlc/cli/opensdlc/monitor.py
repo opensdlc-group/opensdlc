@@ -42,6 +42,8 @@ class PrometheusSource(Source):
             "end": end,
             "step": self.spec.get("step", "1d"),
         })
+        # The URL comes from the repository's own monitor config, read on a schedule from the default branch.
+        # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
         with urllib.request.urlopen(f"{self.spec['url'].rstrip('/')}/api/v1/query_range?{query}", timeout=30) as response:
             result = json.load(response)["data"]["result"]
         return [float(v) for _, v in result[0]["values"]] if result else []
