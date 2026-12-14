@@ -219,6 +219,9 @@ class Reporting(unittest.TestCase):
                     raise KeyError("approvals")
 
 
+PLAN = "changes/2026-10-claims-status/plan.md"
+
+
 class PlanMatch(unittest.TestCase):
     def setUp(self):
         self.root = temp_project({})
@@ -247,7 +250,22 @@ class PlanMatch(unittest.TestCase):
 
     def test_matching_files_pass_whether_referenced_by_body_or_by_the_plan_in_the_diff(self):
         self.assertTrue(self.check(["src/claims/status.py", "tests/test_status.py"], "Change: changes/2026-10-claims-status/").ok)
-        self.assertTrue(self.check(["src/claims/status.py", "changes/2026-10-claims-status/plan.md"]).ok)
+        changed = ["src/claims/status.py", "src/other.py", PLAN]
+        self.assertEqual(self.check(changed, before=self.base(extra="\nAn earlier line.\n")).extras, ("src/other.py",))
+        set_status(Change.load(self.root / "changes/2026-10-claims-status"), "plan", "implemented")
+        self.assertEqual(self.check(changed, before=self.base(status="accepted")).extras, ("src/other.py",), "marking the plan implemented is work on it")
+
+    def test_reopening_or_re_pinning_a_plan_beside_a_knowledge_change_is_not_work_on_it(self):
+        changed = ["knowledge/policies/security.md", PLAN]
+        self.assertTrue(self.check(changed, before=self.base(spec="spec.md@000000000000")).ok)
+        set_status(Change.load(self.root / "changes/2026-10-claims-status"), "plan", "draft")
+        self.assertTrue(self.check(changed, before=self.base(status="accepted")).ok)
+        self.assertEqual(self.check(changed, "Change: 2026-10-claims-status", before=self.base(status="accepted")).extras, ("knowledge/policies/security.md",), "a change named in the description is still held to its plan")
+
+    def base(self, extra="", **meta):
+        plan = Change.load(self.root / "changes/2026-10-claims-status").get("plan")
+        text = (plan.with_meta(**meta) if meta else plan.text) + extra
+        return lambda path: text if path == PLAN else self.committed(path)
 
     def test_the_plan_must_be_accepted_on_the_base_branch(self):
         def draft(path):
