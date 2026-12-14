@@ -6,6 +6,7 @@ OpenSDLC follows [Semantic Versioning](https://semver.org). Until 1.0, a minor v
 
 ### Added
 
+- The reviewer reads its own earlier findings on the pull request, with the replies, the 👍/👎 and whether their lines changed, from `.opensdlc/out/review-earlier.json`, which `review-history --pr` now writes, and reuses their keys for the same mistake.
 - A pull request that revises a reopened spec or plan names what it was built on that moved, and the commit that moved each, so the revision can be traced to its reason. `opensdlc moved <id> --kind <kind>` lists the same before the pipeline runs. The stage's pull request job now checks out the history without file contents to find those commits.
 
 ### Fixed

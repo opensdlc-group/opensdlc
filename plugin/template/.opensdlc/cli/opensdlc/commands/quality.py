@@ -9,7 +9,7 @@ from pathlib import Path
 from ..approvals import run_gh
 from ..config import out_path
 from ..evals import ClaudeCli, Gate, Suite, report
-from ..reviewing import GitHubReviews, PullRequestPublisher, Tally, key_counts, publish, rated_comments, tallies, tuning
+from ..reviewing import GitHubReviews, PullRequestPublisher, Tally, earlier_findings, key_counts, publish, rated_comments, tallies, tuning, unthreaded
 from .base import Command, github_output, step_summary
 
 
@@ -43,10 +43,17 @@ class ReviewHistoryCommand(Command):
 
     def run(self, args, root, config):
         days = config.get("review", {}).get("historyDays", 90)
-        prs = GitHubReviews(run_gh).prs((date.today() - timedelta(days=days)).isoformat())
+        github = GitHubReviews(run_gh)
+        prs = github.prs((date.today() - timedelta(days=days)).isoformat())
         counts = key_counts(prs, exclude=args.pr)
         out_path(root, "review-history.json").write_text(json.dumps({"days": days, "keys": dict(counts)}, indent=2))
         print(f"{len(counts)} finding keys seen in the last {days} days")
+        if args.pr:
+            last = tallies(prs).get(args.pr, {})
+            threaded = earlier_findings(github.threads(github.repo(), args.pr))
+            earlier = threaded + unthreaded(last, threaded)
+            out_path(root, "review-earlier.json").write_text(json.dumps({"findings": [f.marker() for f in earlier]}, indent=2))
+            print(f"{len(earlier)} findings from earlier reviews of this pull request")
         return 0
 
 
