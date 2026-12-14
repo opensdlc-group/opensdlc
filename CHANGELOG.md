@@ -2,14 +2,15 @@
 
 OpenSDLC follows [Semantic Versioning](https://semver.org). Until 1.0, a minor version can change how a stage behaves; read the notes before you move your pin.
 
-## Unreleased
+## 0.7.3 (2026-12-14)
 
 ### Changed
 
 - **The approvals gate is the commit status `opensdlc/approvals`, not a job.** Each run overwrites it, so an approval turns it green with nothing to run again, and missing approvals read as waiting, not failed. **Change your branch rules when you upgrade:** require that status in place of the check `approvals`. The job is now `report` and always passes once it has reported, so an old rule left in place blocks merges and lets none through. `opensdlc approvals --publish <sha>` writes the status.
   - On the pull request that makes this upgrade, `report` fails after a review, because the base branch's CLI is older. It clears on merge.
   - A review on a fork's pull request cannot write a status. That run's own result carries the verdict.
-- A review that only comments, as every reply to a review comment is, no longer starts an approvals run or cancels one.
+- A review that only comments, as every reply to a review comment is, no longer starts an approvals run, cancels one, or replaces one waiting to start.
+- To upgrade, copy `.github/workflows/opensdlc-approvals.yml` and `.opensdlc/cli/` again as well as moving the pin. No default changed.
 
 ## 0.7.2 (2026-12-10)
 

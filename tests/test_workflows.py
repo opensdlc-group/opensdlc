@@ -286,11 +286,10 @@ class TrustedJudgement(unittest.TestCase):
         self.assertIn('python -P -m opensdlc approvals --pr "$PR" --base "$BASE" --publish "$HEAD"', jobs["report"])
         self.assertIn("HEAD: ${{ github.event.pull_request.head.sha }}", jobs["report"])
 
-    def test_a_review_that_only_comments_neither_judges_approvals_again_nor_cancels_a_run_that_is(self):
+    def test_a_review_that_only_comments_judges_nothing_and_waits_apart_so_it_replaces_no_run(self):
         head, jobs = split(WORKFLOWS / "opensdlc-approvals.yml")
-        only_comments = "github.event_name != 'pull_request_review' || github.event.review.state != 'commented'"
-        self.assertIn("cancel-in-progress: ${{ " + only_comments + " }}", head)
-        self.assertIn("    if: " + only_comments + "\n", jobs["report"])
+        self.assertIn("    if: github.event_name != 'pull_request_review' || github.event.review.state != 'commented'\n", jobs["report"])
+        self.assertIn("(github.event_name == 'pull_request_review' && github.event.review.state == 'commented') && format('-comment-{0}', github.run_id) || ''", head)
 
 
 if __name__ == "__main__":
