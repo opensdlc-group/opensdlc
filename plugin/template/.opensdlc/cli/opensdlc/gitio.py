@@ -34,6 +34,9 @@ class Git:
             listed = self.run("diff", "--name-only", "-z", "--no-renames", f"{base}...{head}").stdout
         return [path for path in listed.split("\0") if path]
 
+    def last_commit(self, path: str) -> str:
+        return self.run("log", "-1", "--format=%h %s", "--", path).stdout.strip()
+
     def show(self, ref: str, path: str) -> str | None:
         result = self.run("show", f"{ref}:{path}", check=False)
         return result.stdout if result.returncode == 0 else None

@@ -175,11 +175,13 @@ class Pins(unittest.TestCase):
         self.assertEqual((c.get("spec").status, c.get("plan").status), ("draft", "draft"))
         self.assertFalse(c.stale(c.get("plan")))
 
-    def test_reopen_resolves_the_stale_error(self):
+    def test_reopen_resolves_the_stale_error_and_keeps_what_moved(self):
         c = edit_body(change(temp_project(), intent="accepted", spec="accepted", plan="accepted"), "intent")
         c.reopen("spec")
         c = Change.load(c.path)
         self.assertEqual(errors(c), [])
+        self.assertEqual(c.moved(c.get("spec")), ["changes/2026-10-claims-status/intent.md"])
+        self.assertEqual(c.moved(c.get("plan")), [])
 
     def test_rejected_artifacts_are_never_pinned_or_reopened(self):
         c = edit_body(change(temp_project(), intent="accepted", spec="rejected"), "intent")
@@ -206,9 +208,11 @@ class ContextPins(unittest.TestCase):
         doc = self.policy(root)
         c = change(root, context_for=lambda ch, kind: [doc], intent="accepted", spec="accepted")
         self.policy(root, "Never store card numbers either.")
-        found = errors(Change.load(c.path))
+        c = Change.load(c.path)
+        found = errors(c)
         self.assertEqual(len(found), 1)
         self.assertIn("knowledge that has since moved: knowledge/policies/pci.md changed", found[0])
+        self.assertEqual(c.moved(c.get("spec")), [doc])
 
     def test_knowledge_that_moves_after_a_change_is_implemented_is_history(self):
         root = temp_project()

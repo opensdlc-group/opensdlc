@@ -4,6 +4,10 @@ OpenSDLC follows [Semantic Versioning](https://semver.org). Until 1.0, a minor v
 
 ## Unreleased
 
+### Added
+
+- A pull request that revises a reopened spec or plan names what it was built on that moved, and the commit that moved each, so the revision can be traced to its reason. `opensdlc moved <id> --kind <kind>` lists the same before the pipeline runs. The stage's pull request job now checks out the history without file contents to find those commits.
+
 ### Fixed
 
 - Editing a pull request's title or description no longer cancels the checks run for its latest push. The edit's own run waits for it and then runs, so `plan-match` still reads the new description.

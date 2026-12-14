@@ -207,12 +207,19 @@ class Change:
         file = self.root / path
         return content_hash(file.read_text()) if file.is_file() else None
 
+    def drifted(self, artifact: Artifact) -> list[str]:
+        return [path for path, pinned in (artifact.context or {}).items() if self.doc_hash(path) != pinned]
+
     def context_drift(self, artifact: Artifact) -> list[str]:
         return [
-            f"{path} {'was removed' if self.doc_hash(path) is None else f'changed (pinned @{pinned}, now @{self.doc_hash(path)})'}"
-            for path, pinned in (artifact.context or {}).items()
-            if self.doc_hash(path) != pinned
+            f"{path} {'was removed' if self.doc_hash(path) is None else f'changed (pinned @{artifact.context[path]}, now @{self.doc_hash(path)})'}"
+            for path in self.drifted(artifact)
         ]
+
+    def moved(self, artifact: Artifact) -> list[str]:
+        upstream = self.upstream(artifact)
+        moved = [upstream.path.relative_to(self.root).as_posix()] if upstream and artifact.pin and artifact.pin != upstream.hash else []
+        return moved + self.drifted(artifact)
 
     def stale(self, artifact: Artifact) -> bool:
         upstream = self.upstream(artifact)

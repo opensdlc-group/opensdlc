@@ -3,6 +3,7 @@
 
 from ..artifacts import KINDS, Change
 from ..config import CHANGES_DIR, out_path
+from ..gitio import Git
 from ..knowledge import STAGES, Knowledge
 from .base import Command, load_change, print_findings
 
@@ -32,6 +33,23 @@ class PinCommand(Command):
         change = load_change(root, args.change)
         for line in change.pin(args.reaccept, Knowledge(root, config).context_for) or ["already pinned"]:
             print(line)
+        return 0
+
+
+class MovedCommand(Command):
+    name, help = "moved", "List what an artifact was pinned to that has changed since, with the commit that last changed each"
+
+    def configure(self, parser):
+        parser.add_argument("change", help="change id or changes/<id>")
+        parser.add_argument("--kind", required=True, choices=list(KINDS))
+
+    def run(self, args, root, config):
+        change = load_change(root, args.change)
+        artifact = change.get(args.kind)
+        git = Git(root)
+        for path in change.moved(artifact) if artifact else []:
+            commit = git.last_commit(path)
+            print(f"- `{path}`, last changed in {commit}" if commit else f"- `{path}`")
         return 0
 
 
@@ -102,4 +120,4 @@ class SkillsCommand(Command):
         return 0
 
 
-COMMANDS: list[Command] = [CheckCommand(), PinCommand(), ReopenCommand(), AcceptCommand(), ImplementCommand(), ContextCommand(), SkillsCommand()]
+COMMANDS: list[Command] = [CheckCommand(), PinCommand(), MovedCommand(), ReopenCommand(), AcceptCommand(), ImplementCommand(), ContextCommand(), SkillsCommand()]

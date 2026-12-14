@@ -170,6 +170,9 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
+          # History without file contents, so the pull request can name the commit that moved what a revised artifact was pinned to.
+          fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
       - id: apply
         uses: ./.github/actions/opensdlc-apply
@@ -198,6 +201,9 @@ jobs:
           STAGE: ${{ matrix.stage }}
           ESCALATED: ${{ steps.apply.outputs.escalated == 'true' || steps.gate.outputs.escalate == 'true' }}
         run: |
+          if [ "$STAGE" != build ]; then
+            python -P -m opensdlc moved "$CHANGE" --kind "$STAGE" > "$RUNNER_TEMP/moved.md"
+          fi
           python -P -m opensdlc pin "$CHANGE"
           if [ "$ESCALATED" = true ]; then
             exit 0
@@ -231,6 +237,12 @@ jobs:
           {
             echo "Automated **$STAGE** for \`$CHANGE\`."
             echo
+            if [ -s "$RUNNER_TEMP/moved.md" ]; then
+              echo "Revised because what it was built on changed:"
+              echo
+              cat "$RUNNER_TEMP/moved.md"
+              echo
+            fi
             if [ "$AGENT_ESCALATED" = true ] || [ "$GATE_ESCALATED" = true ]; then
               if [ "$STAGE" = build ]; then
                 echo "This needs a person, so the plan stays accepted. Finish the build on this branch, then run \`python3 -m opensdlc implement $ID\`."
