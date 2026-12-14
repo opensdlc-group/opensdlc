@@ -7,10 +7,12 @@ OpenSDLC follows [Semantic Versioning](https://semver.org). Until 1.0, a minor v
 ### Added
 
 - The reviewer reads its own earlier findings on the pull request, with the replies, the 👍/👎 and whether their lines changed, from `.opensdlc/out/review-earlier.json`, which `review-history --pr` now writes, and reuses their keys for the same mistake.
+- When the reviewer runs again, it resolves its own threads whose finding did not come back, replying with the commit that cleared it. A thread a person has replied to is left for them. Resolving is best effort: if it fails, the review is still published.
 - A pull request that revises a reopened spec or plan names what it was built on that moved, and the commit that moved each, so the revision can be traced to its reason. `opensdlc moved <id> --kind <kind>` lists the same before the pipeline runs. The stage's pull request job now checks out the history without file contents to find those commits.
 
 ### Fixed
 
+- The review tuning report rates the reviewer by whether each finding was acted on, read from whether its lines changed afterwards, and treats a 👍 or 👎 as a person's override. It no longer depends on people remembering to react.
 - Editing a pull request's title or description no longer cancels the checks run for its latest push. The edit's own run waits for it and then runs, so `plan-match` still reads the new description.
 - A pull request that changes knowledge and, in the same pull request, reopens or re-pins a change it affects now passes `plan-match`. A `plan.md` whose only edits are its status or its pins is not taken as work on that change; marking it implemented, editing its text, or naming the change with `Change: <id>` still is.
 - A fresh adoption passes its own static-analysis scan. Dependabot waits 7 days before proposing a new version, as the scan asks. The six findings that are deliberate are silenced where they occur, each with its reason: the checks, approvals and CI triage workflows check out a pull request only to read it, an eval case runs a shell command line by design, and the monitor's URL comes from the repository's own config. OpenSDLC's CI now runs the same scan on the template.

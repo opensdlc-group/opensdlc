@@ -1,10 +1,12 @@
 # Copyright 2026 The OpenSDLC Authors
 # SPDX-License-Identifier: Apache-2.0
 
+import contextlib
+import io
 import json
 import unittest
 
-from opensdlc.reviewing import GitHubReviews, PullRequestPublisher, Tally, earlier_findings, key_counts, publish, rated_comments, tallies, tuning, unthreaded
+from opensdlc.reviewing import GitHubReviews, PullRequestPublisher, Tally, cleared, earlier_findings, key_counts, publish, rated_comments, tallies, tuning, unthreaded
 
 
 def pr(number, findings, nit=0):
@@ -12,8 +14,8 @@ def pr(number, findings, nit=0):
     return {"number": number, "comments": [{"body": "older"}, {"body": f"summary <!-- opensdlc:review {json.dumps(tally)} -->"}]}
 
 
-def inline(axis, severity, key, up=0, down=0, login="github-actions[bot]"):
-    return {"user": {"login": login}, "body": f"**[{axis} · {severity} · {key}]** detail", "reactions": {"+1": up, "-1": down}}
+def inline(axis, severity, key, up=0, down=0, login="github-actions[bot]", line=12):
+    return {"user": {"login": login}, "body": f"**[{axis} · {severity} · {key}]** detail", "reactions": {"+1": up, "-1": down}, "line": line}
 
 
 class History(unittest.TestCase):
@@ -29,24 +31,26 @@ class History(unittest.TestCase):
 
 
 class Tuning(unittest.TestCase):
-    def test_precision_comes_from_reactions_on_tagged_comments(self):
+    def test_a_finding_counts_as_acted_on_when_its_lines_changed_unless_a_thumb_says_otherwise(self):
         rated = rated_comments([
             inline("spec", "important", "missing-auth", up=3),
+            inline("spec", "nit", "unrated-but-fixed", line=None),
             inline("standards", "nit", "naming", down=2),
             inline("standards", "nit", "naming", down=1, up=0),
+            inline("security", "nit", "fixed-then-disowned", down=1, line=None),
             {"user": {"login": "pat"}, "body": "a human comment", "reactions": {"+1": 5}},
             inline("security", "important", "x", up=1, login="pat"),
         ], frozenset({"github-actions[bot]"}))
         data, markdown = tuning(rated, {1: {"nit": 6}, 2: {"nit": 5}}, nit_cap=5)
-        self.assertEqual(data["precision"], {"spec": 1.0, "standards": 0.0})
+        self.assertEqual(data["precision"], {"spec": 1.0, "standards": 0.0, "security": 0.0})
         self.assertTrue(any("Tighten the standards axis" in s for s in data["suggestions"]))
         self.assertTrue(any("Nits average 5.5" in s for s in data["suggestions"]))
         self.assertTrue(any("`naming` were voted down 2 times" in s for s in data["suggestions"]))
-        self.assertIn("**spec**: 100% useful", markdown)
+        self.assertIn("**spec**: 100% acted on", markdown)
 
-    def test_no_ratings_asks_people_to_react(self):
+    def test_no_findings_says_so(self):
         _, markdown = tuning([], {}, 5)
-        self.assertIn("react 👍 or 👎", markdown)
+        self.assertIn("The reviewer posted no inline findings.", markdown)
 
 
 def finding(severity="important", key="missing-auth-check", line=12, **extra):
@@ -58,6 +62,10 @@ class FakeTarget:
         self.placeable = placeable
         self.inlined = []
         self.posted = None
+        self.resolved_against = None
+
+    def resolve_cleared(self, tally):
+        self.resolved_against = tally
 
     def inline(self, f):
         self.inlined.append(f.key)
@@ -82,6 +90,7 @@ class Publishing(unittest.TestCase):
         self.assertIn("`src/a.ts:12` No auth.", markdown)
         self.assertIn("**[security · important · whole-file]** `src/a.ts` No auth.", markdown)
         self.assertEqual(target.posted, markdown)
+        self.assertIs(target.resolved_against, tally)
 
     def test_repeats_suggest_agents_md_rules_and_the_marker_round_trips(self):
         tally = Tally.of({"agentsMdOutdated": True, "findings": [finding(repeat=True, suggestedRule="Routes go through requireAuth() --> always.")]})
@@ -121,6 +130,44 @@ class Earlier(unittest.TestCase):
         threaded = earlier_findings([thread("**[security · important · missing-auth-check]** No auth.")])
         tally = Tally.of({"findings": [finding(), finding("nit", "whole-file", line=None)]}).marker()
         self.assertEqual([(f.tag, f.status) for f in unthreaded(tally, threaded)], [("**[security · nit · whole-file]**", "listed")])
+
+
+class Clearing(unittest.TestCase):
+    def test_only_the_reviewers_own_open_unanswered_threads_whose_finding_did_not_come_back_are_cleared(self):
+        def node(id_, key, resolved=False, replies=(), path="src/a.ts"):
+            return {**thread(f"**[security · nit · {key}]** Detail.", replies=replies, path=path), "id": id_, "isResolved": resolved}
+        threads = [
+            node("gone", "old-key"),
+            node("still-raised", "missing-auth-check"),
+            node("raised-elsewhere", "missing-auth-check", path="src/b.ts"),
+            node("already-resolved", "old-key", resolved=True),
+            node("answered", "old-key", replies=[("pat", "I disagree.")]),
+            {**thread("A person's own comment."), "id": "human", "isResolved": False},
+        ]
+        tally = Tally.of({"findings": [finding()]})
+        self.assertEqual(cleared(threads, tally), ["gone", "raised-elsewhere"])
+
+    def test_a_cleared_thread_is_answered_with_the_commit_and_resolved(self):
+        calls = []
+        open_thread = {**thread("**[spec · nit · old-key]** Detail."), "id": "T1", "isResolved": False}
+
+        def shell(args):
+            calls.append(args)
+            if "--paginate" in args:
+                return json.dumps([{"data": {"repository": {"pullRequest": {"reviewThreads": {"nodes": [open_thread]}}}}}])
+            return "{}"
+        self.assertEqual(PullRequestPublisher(shell, "o/r", 4, "abc123").resolve_cleared(Tally.of({"findings": []})), 1)
+        mutation = calls[-1]
+        self.assertIn("thread=T1", mutation)
+        self.assertIn("body=Cleared in abc123: this finding did not come back.", mutation)
+        self.assertIn("resolveReviewThread", next(a for a in mutation if a.startswith("query=")))
+
+    def test_a_failure_to_resolve_leaves_the_threads_open_and_the_review_published(self):
+        def shell(args):
+            raise RuntimeError("HTTP 403: Resource not accessible by integration")
+        with contextlib.redirect_stdout(io.StringIO()) as printed:
+            self.assertEqual(PullRequestPublisher(shell, "o/r", 4, "abc123").resolve_cleared(Tally.of({"findings": []})), 0)
+        self.assertIn("::warning::", printed.getvalue())
 
 
 class Client(unittest.TestCase):
