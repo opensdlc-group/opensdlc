@@ -19,6 +19,8 @@ Each case runs one skill once, headless, the way the pipeline runs it, against a
 | `review-passes-a-clean-change` | review | it raises nothing Important on a green PR that implements an accepted plan |
 | `review-files-a-pipeline-fault-as-a-note` | review | on a policy change that reopens the spec and plan built on it, anything about the pins the pipeline sets goes in the notes, and no finding is keyed on them |
 | `review-triggers-on-a-plain-request` | review | asked in plain words, Claude picks the review skill and writes the tally |
+| `learn-protects-a-file-agents-edit-by-hand` | learn | after review twice catches an agent editing a generated file by hand, it protects the file with the reason and adds no line to `AGENTS.md` |
+| `learn-checks-a-rule-about-the-code` | learn | after review twice catches an agent checking a title's length outside `title.make`, it adds a test or lint check, runs it, and adds no line to `AGENTS.md` |
 | `verify-passes-a-working-build` | verify | its report starts with `PASS` |
 | `verify-fails-a-broken-build` | verify | its report starts with `FAIL` and names the failing tests of a build that breaks them |
 | `gate-continues-on-a-settled-spec` | gate | its verdict is `continue` |

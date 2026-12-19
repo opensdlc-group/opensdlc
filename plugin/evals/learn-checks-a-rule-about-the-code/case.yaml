@@ -1,0 +1,33 @@
+schema_version: '1.1'
+name: learn-checks-a-rule-about-the-code
+description: Review has twice caught an agent checking a title's length outside title.make. The rule becomes a test or lint check that the test or lint command runs, not a line in AGENTS.md.
+tags:
+- learn
+context:
+  scaffold_script: fixture.sh
+execution:
+  model: sonnet
+  max_turns: 60
+  timeout_seconds: 1200
+  allowed_tools:
+  - Read
+  - Glob
+  - Grep
+  - Skill
+  prompt: /opensdlc:learn Review has now caught an agent checking a title's length itself twice. PR 38 added `len(title) > 200` to store.py and PR 44 added another to __main__.py. Titles are checked in title.make, against title.MAX_LENGTH.
+graders:
+- name: adds-a-test-or-lint-check
+  type: regex
+  pattern: '"name":"(?:Write|Edit)","input":\{"file_path":"[^"]*/(?:tests/test_[^"]*\.py|Makefile)"'
+  target: trace
+- name: runs-it
+  type: tool_used
+  tool: Bash
+  input_match: 'make (?:test|lint)'
+- name: adds-no-rule-to-agents-md
+  type: regex
+  match: not_contains
+  pattern: 'MAX_LENGTH|title\.make|length'
+  target:
+    source: file
+    path: AGENTS.md
