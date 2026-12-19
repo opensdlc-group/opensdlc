@@ -202,7 +202,7 @@ class SpecStage(DraftStage):
 
     def accepted(self, ctx: Context, record: StageRecord) -> None:
         root = ctx.workspace.root
-        owners, _ = Knowledge(root, ctx.config()).concern_owners(Change.load(root / "changes" / ctx.change))
+        owners, _ = Knowledge(root, ctx.config()).concern_owners(Change.load(root / "changes" / ctx.change).get("spec"))
         record.notes["citedPolicies"] = sorted(owners)
 
 

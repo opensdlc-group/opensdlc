@@ -4,6 +4,10 @@ OpenSDLC follows [Semantic Versioning](https://semver.org). Until 1.0, a minor v
 
 ## Unreleased
 
+### Changed
+
+- **A spec says what the change does as seen from outside the code; the plan says how.** The spec loses Implementation Decisions and Testing Decisions. What a user, another system or an attacker could observe goes in Solution as rules, each checked by an acceptance criterion; how the change must be built where an ADR, the platform or an external contract already decides goes in a new Constraints section, cited. Changes proposed to the glossary, an ADR or knowledge become Carried-forward Questions for their owners. The plan gains Design (modules, interfaces, schema, and the seams under test that moved from the spec) and Concerns: a policy cited there needs its owner's approval of the plan, as one cited in a spec does. The reviewer flags a spec that says how the code works. Accepted, implemented and rejected specs and plans keep their sections; `check` requires Constraints on a draft spec and Design and Concerns on a draft plan, so a spec or plan in progress or reopened when you upgrade needs them.
+
 ### Added
 
 - The reviewer reads its own earlier findings on the pull request, with the replies, the 👍/👎 and whether their lines changed, from `.opensdlc/out/review-earlier.json`, which `review-history --pr` now writes, and reuses their keys for the same mistake.
