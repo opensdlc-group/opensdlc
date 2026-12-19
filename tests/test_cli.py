@@ -164,10 +164,13 @@ class Commands(unittest.TestCase):
         return dict(line.split("=", 1) for line in self.output.read_text().splitlines())
 
     def test_check_passes_clean_changes_and_fails_broken_ones(self):
-        root = temp_project({})
-        change(root, intent="accepted", spec="draft")
+        root = temp_project({"riskyPaths": {"src/auth/**": "high"}})
+        c = change(root, intent="accepted", spec="accepted", plan="draft")
         self.assertEqual(main(["--root", str(root), "check"]), 0)
-        (root / "changes" / "2026-10-claims-status" / "plan.md").write_text("no frontmatter")
+        plan = c.get("plan")
+        plan.path.write_text(plan.text.replace("## Files that change\nReal content.", "## Files that change\n- `src/auth/login.py`: new"))
+        self.assertEqual(main(["--root", str(root), "check"]), 1, "a low-risk plan that changes a high-risk path")
+        plan.path.write_text("no frontmatter")
         self.assertEqual(main(["--root", str(root), "check"]), 1)
 
     def test_check_passes_with_warnings_only(self):

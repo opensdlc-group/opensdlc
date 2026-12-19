@@ -10,6 +10,7 @@ OpenSDLC follows [Semantic Versioning](https://semver.org). Until 1.0, a minor v
 
 ### Added
 
+- **A plan can no longer choose a lower risk than the paths it changes.** A new `riskyPaths` setting maps globs to the lowest risk a change touching them may have, such as `"app/auth/**": "high"`. `check` fails a draft or accepted plan whose Files that change lists a path above its risk, and `plan-match` applies the same floor to the files the pull request actually changes, so a broad glob in the plan can't hide one. It is empty by default; the adoption checklist asks you to fill it before `stages.build.autoRisk` lists any risk.
 - When a plan is accepted at a risk that `stages.build.autoRisk` does not build on its own, the advance workflow says so on the ticket and in the run's summary: a person builds it, with `/opensdlc:build changes/<id>`, and adding the risk to `autoRisk` lets plans at that risk build on their own. Before, the run ended green with nothing due and no word on what happens next.
 - The reviewer reads its own earlier findings on the pull request, with the replies, the 👍/👎 and whether their lines changed, from `.opensdlc/out/review-earlier.json`, which `review-history --pr` now writes, and reuses their keys for the same mistake.
 - When the reviewer runs again, it resolves its own threads whose finding did not come back, replying with the commit that cleared it. A thread a person has replied to is left for them. Resolving is best effort: if it fails, the review is still published.

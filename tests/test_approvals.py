@@ -312,6 +312,16 @@ class PlanMatch(unittest.TestCase):
     def test_only_valid_change_ids_are_read_from_the_body(self):
         self.assertEqual(planmatch.referenced_changes([], "Change: ..\nchange: 2026-10-a\nChange: Upper\nChange: changes/2026-10-b/"), ["2026-10-a", "2026-10-b"])
 
+    def test_a_changed_file_below_its_risky_path_floor_fails_even_when_the_plan_lists_it_by_glob(self):
+        plan = Change.load(self.root / "changes/2026-10-claims-status").get("plan")
+        plan.path.write_text(plan.text.replace("- `src/claims/status.py`: new", "- `src/**`: everything"))
+        config = {"riskyPaths": {"src/claims/auth/**": "high"}}
+        self.assertTrue(self.check(["src/claims/status.py"], "Change: 2026-10-claims-status", config).ok)
+        result = self.check(["src/claims/auth/token.py"], "Change: 2026-10-claims-status", config)
+        self.assertFalse(result.ok)
+        self.assertEqual(result.extras, ("src/claims/auth/token.py",))
+        self.assertIn("needs at least 'high' risk", result.message)
+
     def test_ignored_paths_and_missing_plans(self):
         self.assertTrue(self.check(["package-lock.json"], "Change: 2026-10-claims-status", {"planMatch": {"ignore": ["**/package-lock.json", "package-lock.json"]}}).ok)
         self.assertFalse(self.check(["src/a.py"], "Change: 2026-10-nothing").ok)

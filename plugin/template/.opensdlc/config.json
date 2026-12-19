@@ -133,6 +133,7 @@
   "planMatch": {
     "required": false
   },
+  "riskyPaths": {},
   "pipeline": {
     "forbiddenPaths": [
       ".github/**",

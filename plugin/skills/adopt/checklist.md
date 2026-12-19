@@ -43,6 +43,7 @@
 - [ ] Where your plan allows, add `opensdlc-checks.yml` and `opensdlc-approvals.yml` as required workflows in a ruleset pinned to the default branch.
 - [ ] Require the checks `artifacts`, `plan-match`, `review`, `secret-scan`, `dependency-scan`, `static-analysis` and your CI, and the status `opensdlc/approvals`. Its workflow's job, `report`, is not the gate.
 - [ ] Set `planMatch.required` to `true` once every code PR names its change with `Change: <id>`.
+- [ ] `riskyPaths`: map globs for this repository's auth, permissions, payments, PII, migrations and infrastructure code to `high`, so a plan that touches them can't call itself lower. Do it before `stages.build.autoRisk` lists any risk.
 
 ## Teams of one or two
 Every approval rule above assumes someone other than the author is free to review. With one or two people, approving every artifact becomes the queue the work waits in. Drop the wait, not the look: approve what carries risk, and read the rest after it merges.
