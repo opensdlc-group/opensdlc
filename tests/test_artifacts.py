@@ -117,6 +117,19 @@ class ChainRules(unittest.TestCase):
                 found.pin(reaccept=True, context_for=no_context)
                 self.assertEqual(any("missing section '## Sources'" in m for m in errors(Change.load(path.parent))), missing)
 
+    def test_a_draft_that_cites_pipeline_output_fails(self):
+        for kind, status, cited in (("plan", "draft", True), ("intent", "draft", True), ("plan", "accepted", False)):
+            with self.subTest(kind=kind, status=status):
+                root = temp_project()
+                statuses = {"intent": "accepted", "spec": "accepted", "plan": "accepted"} if kind == "plan" else {"intent": status}
+                statuses[kind] = status
+                found = change(root, **statuses)
+                path = found.get(kind).path
+                path.write_text(path.read_text() + "\nSlice 2 is blocked: escalated in `.opensdlc/out/escalate.md`.\n")
+                found = Change.load(path.parent)
+                found.pin(reaccept=True, context_for=no_context)
+                self.assertEqual(any("cites .opensdlc/out/" in m for m in errors(Change.load(path.parent))), cited)
+
     def test_invalid_status_and_risk_are_reported(self):
         root = temp_project()
         folder = root / "changes" / "y"

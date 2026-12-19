@@ -22,4 +22,4 @@ When the arguments say `headless`, a pipeline is running you and nobody is watch
 
 ## Escalating from a headless run
 
-If you reach a question only a person can answer, write it to `.opensdlc/out/escalate.md` and stop without marking the plan implemented. The pipeline labels the PR for a human.
+If you reach a question only a person can answer, write it to `.opensdlc/out/escalate.md` and stop without marking the plan implemented. The pipeline labels the PR for a human. That file is never committed, so never cite it in the plan or the code.

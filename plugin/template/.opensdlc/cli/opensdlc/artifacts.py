@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .config import OUT_DIR
 from .document import Document, content_hash, split_list
 
 PLACEHOLDER = re.compile(r"^\s*<[^>\n]+>\s*$", re.M)
@@ -173,6 +174,8 @@ class Artifact:
                 found.append(f"{self.path}: missing section '## {section}'")
         if PLACEHOLDER.search(self.body):
             found.append(f"{self.path}: template placeholder left in body")
+        if self.status == "draft" and f"{OUT_DIR.as_posix()}/" in self.body:
+            found.append(f"{self.path}: cites {OUT_DIR.as_posix()}/, which the pipeline never commits; state the question in the artifact")
         if self.kind.has_risk and self.risk not in RISKS:
             found.append(f"{self.path}: risk must be one of {', '.join(RISKS)}")
         return [Finding.error(m) for m in found]
