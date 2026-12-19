@@ -131,10 +131,11 @@ class ApprovalRules:
 class Verdict:
     requirement: Requirement
     approvers: tuple[str, ...]
+    by_authorship: bool = False
 
     @property
     def met(self) -> bool:
-        return bool(self.approvers)
+        return bool(self.approvers) or self.by_authorship
 
 
 def fit(description: str) -> str:
@@ -199,8 +200,17 @@ def person(actor: dict | None) -> str | None:
     return None if not login or actor.get("is_bot") or login.endswith("[bot]") else login
 
 
+def agent_logins(excluded: frozenset[str]) -> set[str]:
+    return {login.lower().removesuffix("[bot]") for login in excluded}
+
+
+def author(pr: dict, excluded: frozenset[str]) -> str | None:
+    login = person(pr.get("author"))
+    return None if login in agent_logins(excluded) else login
+
+
 def approvers(pr: dict, excluded: frozenset[str]) -> frozenset[str]:
-    agents = {login.lower().removesuffix("[bot]") for login in excluded}
+    agents = agent_logins(excluded)
     latest = {}
     for review in sorted(pr.get("reviews", []), key=lambda r: r.get("submittedAt") or ""):
         login = person(review.get("author"))
@@ -211,8 +221,12 @@ def approvers(pr: dict, excluded: frozenset[str]) -> frozenset[str]:
     return frozenset(login for login, state in latest.items() if state == "APPROVED" and login != author and login not in agents)
 
 
-def evaluate(requirements: list[Requirement], approved: frozenset[str], directory: Directory) -> list[Verdict]:
-    return [Verdict(r, tuple(sorted(approved & directory.resolve(r.entries)))) for r in requirements]
+def evaluate(requirements: list[Requirement], approved: frozenset[str], directory: Directory, writer: str | None = None) -> list[Verdict]:
+    verdicts = []
+    for r in requirements:
+        members = directory.resolve(r.entries)
+        verdicts.append(Verdict(r, tuple(sorted(approved & members)), writer is not None and members == {writer}))
+    return verdicts
 
 
 def report(verdicts: list[Verdict]) -> str:
@@ -220,7 +234,8 @@ def report(verdicts: list[Verdict]) -> str:
         return "### OpenSDLC approvals\n\nNothing in this PR needs acceptance approval."
     lines = ["### OpenSDLC approvals", "", "| | Subject | Needs | Why | Approved by |", "| :- | :- | :- | :- | :- |"]
     for v in verdicts:
-        lines.append(f"| {'✅' if v.met else '❌'} | `{v.requirement.subject}` | {v.requirement.group} ({', '.join(v.requirement.entries) or 'no members configured'}) | {v.requirement.reason} | {', '.join(v.approvers) or '–'} |")
+        approved = ", ".join(v.approvers) or ("met by authorship: the author is its only approver" if v.by_authorship else "–")
+        lines.append(f"| {'✅' if v.met else '❌'} | `{v.requirement.subject}` | {v.requirement.group} ({', '.join(v.requirement.entries) or 'no members configured'}) | {v.requirement.reason} | {approved} |")
     return "\n".join(lines)
 
 

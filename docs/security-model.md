@@ -46,7 +46,7 @@ Every workflow that runs Claude headlessly, except `@claude`, splits into a read
 
 `opensdlc-checks` and `opensdlc-approvals` run on `pull_request_target` and replace the PR's `.opensdlc/` with the base branch's before judging. A PR that edits the approval rules, the forbidden paths or the CLI is judged by the rules it is trying to change, and nothing from the PR executes.
 
-- The approvals check counts only approvals of the PR's latest commit, and never the author, Claude or a bot. An accepted or implemented artifact whose content changes needs approval again, so a build cannot quietly widen its own plan.
+- The approvals check counts only approvals of the PR's latest commit, and never the author, Claude or a bot. The one exception is a requirement whose only possible approver is the PR's author, such as a document owner on a team of one: it is met by authorship and the table says so. A group or team with anyone else in it, or one whose members cannot be read, still needs an approval. An accepted or implemented artifact whose content changes needs approval again, so a build cannot quietly widen its own plan.
 - Plan match only honours a plan that is accepted on the base branch, so a PR cannot bring its own permissive plan.
 - The approvals verdict is the `opensdlc/approvals` status, which each run overwrites. The job that writes it is named `report`, so a branch rule left requiring the old `approvals` job blocks instead of passing. A review on a fork's PR cannot write a status, so that run's own result carries the verdict.
 

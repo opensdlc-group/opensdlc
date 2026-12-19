@@ -3,7 +3,7 @@
 
 import os
 
-from ..approvals import CONTEXT, ApprovalRules, CommitStatus, Directory, approvers, evaluate, failure_reported, pull_request, report, run_gh, settle
+from ..approvals import CONTEXT, ApprovalRules, CommitStatus, Directory, approvers, author, evaluate, failure_reported, pull_request, report, run_gh, settle
 from ..gitio import Git
 from ..knowledge import Knowledge
 from .base import Command, step_summary
@@ -35,8 +35,10 @@ class ApprovalsCommand(Command):
         rules = ApprovalRules(root, config, args.base, Knowledge(root, config))
         requirements = rules.requirements(Git(root).changed(args.base, "HEAD"))
         excluded = frozenset(login.lower() for login in config.get("metrics", {}).get("agents", {}).get("logins", []))
-        approved = approvers(pull_request(args.pr), excluded) if requirements else frozenset()
-        return evaluate(requirements, approved, Directory())
+        if not requirements:
+            return []
+        pr = pull_request(args.pr)
+        return evaluate(requirements, approvers(pr, excluded), Directory(), author(pr, excluded))
 
 
 COMMANDS: list[Command] = [ApprovalsCommand()]

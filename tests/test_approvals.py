@@ -9,7 +9,7 @@ from test_artifacts import change, set_status
 from test_knowledge import policy
 
 from opensdlc import planmatch
-from opensdlc.approvals import CONTEXT, ApprovalRules, CommitStatus, Directory, Requirement, Status, Verdict, approvers, evaluate, failure_reported, report, required_reviewers, settle
+from opensdlc.approvals import CONTEXT, ApprovalRules, CommitStatus, Directory, Requirement, Status, Verdict, approvers, author, evaluate, failure_reported, report, required_reviewers, settle
 from opensdlc.artifacts import Change
 from opensdlc.gitio import Git
 from opensdlc.knowledge import Knowledge
@@ -178,6 +178,29 @@ class Evaluation(unittest.TestCase):
         self.assertIn("❌", report(verdicts))
         verdicts = evaluate(requirements, frozenset({"priya", "lee"}), Directory(fake_gh))
         self.assertTrue(all(v.met for v in verdicts))
+
+    def test_a_requirement_only_the_author_could_meet_is_met_by_authorship(self):
+        owner = Requirement("knowledge/policies/p.md", "document owner", ("Pat",), "knowledge documents change with their owner's approval")
+        leads = Requirement("changes/c/plan.md", "tech-leads", ("@org/leads",), "plan with risk high")
+        verdicts = evaluate([owner, leads], frozenset(), Directory(fake_gh), "lee")
+        self.assertEqual([(v.met, v.by_authorship) for v in verdicts], [(False, False), (True, True)])
+        verdicts = evaluate([owner], frozenset(), Directory(fake_gh), "pat")
+        self.assertTrue(verdicts[0].met)
+        self.assertIn("| ✅ | `knowledge/policies/p.md` | document owner (Pat) | knowledge documents change with their owner's approval | met by authorship: the author is its only approver |", report(verdicts))
+
+    def test_a_group_with_anyone_besides_the_author_still_needs_their_approval(self):
+        product = Requirement("changes/c/spec.md", "product-owners", ("@org/po",), "spec with risk low")
+        verdict = evaluate([product], frozenset(), Directory(fake_gh), "pat")[0]
+        self.assertFalse(verdict.met)
+        self.assertFalse(evaluate([Requirement("changes/c/spec.md", "engineers", (), "plan")], frozenset(), Directory(fake_gh), "pat")[0].met)
+        with self.assertRaises(RuntimeError):
+            evaluate([Requirement("changes/c/spec.md", "owner of x", ("@org/unknown",), "Concerns cite x")], frozenset(), Directory(fake_gh), "pat")
+
+    def test_an_agent_or_bot_author_is_never_the_author_who_meets_a_requirement(self):
+        self.assertEqual(author({"author": {"login": "Pat"}}, frozenset()), "pat")
+        self.assertIsNone(author({"author": {"login": "claude"}}, frozenset({"claude"})))
+        self.assertIsNone(author({"author": {"login": "app", "is_bot": True}}, frozenset()))
+        self.assertIsNone(author({}, frozenset()))
 
     def test_unreadable_teams_explain_how_to_fix_it(self):
         with self.assertRaises(RuntimeError) as raised:
