@@ -28,6 +28,16 @@ repository() {
   commit "Tickets 1 to 3"
 }
 
+web_repository() {
+  cp -R "$TEMPLATE/." .
+  rm -rf knowledge/policies/secure-api.md .claude/skills/secure-api-review
+  cp -R "$FIXTURES/web/." .
+  cp -R "$FIXTURES/packages" node_modules
+  opensdlc skills
+  git init -q -b main
+  commit "Today and Archive pages"
+}
+
 ticket() {
   mkdir -p .opensdlc/out
   install -m 644 "$FIXTURES/tickets/$1.md" .opensdlc/out/ticket.md

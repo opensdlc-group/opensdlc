@@ -160,7 +160,7 @@
       "allowedTools": "Read,Write,Edit,Glob,Grep,Skill,Agent"
     },
     "plan": {
-      "allowedTools": "Read,Write,Edit,Glob,Grep,Skill,Agent"
+      "allowedTools": "Read,Write,Edit,Glob,Grep,Skill,Agent,WebFetch(domain:registry.npmjs.org),WebFetch(domain:pypi.org)"
     },
     "build": {
       "model": "haiku",

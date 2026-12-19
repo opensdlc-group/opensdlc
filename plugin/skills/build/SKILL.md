@@ -11,7 +11,7 @@ When the arguments say `headless`, a pipeline is running you and nobody is watch
 
 1. Read `intent.md`, `spec.md` and `plan.md`. Stop if the plan's `status` is not `accepted`. Interactively, also stop if `python3 -m opensdlc check` reports it stale; headless, the pipeline has checked.
 2. Get the context: pipelines hand you `.opensdlc/out/context-<id>-build.md`; interactively, run `python3 -m opensdlc context <id> --stage build`. Use every policy skill it lists while you write.
-3. Work the plan's slices in dependency order: any slice whose blockers are done. Build each with the `opensdlc:test-first` skill at the seams named in the spec's Testing Decisions.
+3. Work the plan's slices in dependency order: any slice whose blockers are done. Build each with the `opensdlc:test-first` skill at the seams named in the spec's Testing Decisions. Write to the documentation the plan lists under Sources, and read the current documentation before relying on any other behavior of a framework or library, even one you think you know.
 4. Run single test files as you go and the full suite at the end of each slice. The build stays green slice to slice.
 5. When the implementation departs from the plan, update `plan.md` in the same commit, including Files that change. The plan-match check fails any PR whose files the plan does not list.
 6. Run every command in the plan's Proof section. The OpenSDLC hooks will not let the session finish until the commands in `verify.commands` have passed after your last edit, on their own: no `||`, `;` or pipes. Never skip, weaken or delete a failing test.

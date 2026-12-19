@@ -19,5 +19,8 @@ risk: <low | standard | high>
 ## Alternatives considered
 <Options rejected and why.>
 
+## Sources
+<Each framework, library, platform or service the plan relies on, with its version and the documentation read for it: the installed path or the URL. Any claim about one that could not be checked, marked unchecked, with why. None if the plan relies on nothing outside the repository.>
+
 ## Proof
 <The exact commands and checks that prove the change works, mapped to every acceptance criterion.>
