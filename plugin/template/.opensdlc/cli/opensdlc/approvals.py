@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
-from .artifacts import KINDS, READY, Artifact, Change
+from .artifacts import KINDS, READY, Artifact
 from .config import CHANGES_DIR
 from .document import Document
 from .gitio import Git
@@ -101,9 +101,8 @@ class ApprovalRules:
         if artifact.risk == "high":
             names += rule.get("high", [])
         found = [self.group(n, path, f"{artifact.kind.name} with risk {artifact.risk or 'n/a'}") for n in names]
-        if artifact.kind.name == "spec":
-            owners, _ = self.knowledge.concern_owners(Change.load((self.root / path).parent))
-            found += [Requirement(path, f"owner of {policy}", (owner,), f"Concerns cite {policy}") for policy, owner in owners.items()]
+        owners, _ = self.knowledge.concern_owners(artifact)
+        found += [Requirement(path, f"owner of {policy}", (owner,), f"Concerns cite {policy}") for policy, owner in owners.items()]
         return found
 
     def for_knowledge(self, path: str) -> list[Requirement]:

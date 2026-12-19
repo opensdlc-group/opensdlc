@@ -106,6 +106,17 @@ class ChainRules(unittest.TestCase):
     def test_draft_downstream_of_draft_is_fine(self):
         self.assertEqual(levels(change(temp_project(), intent="draft", spec="draft")), [])
 
+    def test_only_a_draft_plan_needs_sources(self):
+        for status, missing in (("draft", True), ("accepted", False), ("implemented", False)):
+            with self.subTest(status):
+                root = temp_project()
+                found = change(root, intent="accepted", spec="accepted", plan=status)
+                path = found.get("plan").path
+                path.write_text(path.read_text().replace("## Sources\nReal content.\n\n", ""))
+                found = Change.load(path.parent)
+                found.pin(reaccept=True, context_for=no_context)
+                self.assertEqual(any("missing section '## Sources'" in m for m in errors(Change.load(path.parent))), missing)
+
     def test_invalid_status_and_risk_are_reported(self):
         root = temp_project()
         folder = root / "changes" / "y"

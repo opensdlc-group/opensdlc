@@ -15,8 +15,14 @@ tests/test_clear.py new: end-to-end tests through the `./todo` command line, one
 
 No other file changes. `knowledge/architecture/interface.md` and `GLOSSARY.md` are owned by others; updating the contract document is already a Carried-forward Question in the spec and is not touched here. `Makefile`, `todo`, `src/todo_cli/ids.py`, `src/todo_cli/title.py` and the existing tests stay as they are (criterion 14 is proved by them still passing unedited).
 
+## Design
+- **Modules.** The store module gains the remove-all-done step, `clear_done`, which returns the count; command dispatch in the entry point gains `clear` with its no-argument check, made before `TODO_FILE` or the store is read.
+- **Ids.** The store already keeps the next id to issue (`next_id`) apart from the todos it holds. `clear` leaves it as it was, which is how a cleared id stays unused (spec: Order and ids). Nothing is added to the store layout.
+- **Writing.** When any todo is removed, the store is saved with the same atomic temp-file-and-rename as the other commands, which gives the spec's all-or-none.
+- **Seam: the `todo` command line.** Run `./todo` as a subprocess with `TODO_FILE` pointed at a file in a temporary directory, and observe stdout, stderr, exit status and the store file's presence or contents. It is the existing seam and the public contract itself, the highest available and the only one needed. No test reaches into modules or writes the store layout; the "id is never reissued" checks go through `add` and `list`, not `next_id`. A good test sets up its todos by running `add` and `done`, asserts on parsed JSON rather than spacing, and for every refused command checks stdout empty, a one-line stderr, the right exit status, and the store byte for byte as it was (or still absent). Prior art: `tests/test_delete.py` and `tests/test_done.py`.
+
 ## Slices
-Tests come first at the one seam the spec names: `./todo` run as a subprocess with `TODO_FILE` in a temporary directory. `tests/test_clear.py` copies the helper style of `tests/test_delete.py` (`run_todo`, `assert_refused`, `assert_refused_unchanged`, `listed`, `added_id`) rather than importing it, so the test files stay independent. Todos are set up with `add` and `done` only; "id never reissued" is checked through `add` and `list`, never by reading `next_id`. No prefactoring is needed: `delete` already established that `next_id` is kept apart from the todos and that `save` is atomic. Each slice leaves `make build`, `make test` and `make lint` green.
+Tests come first at the one seam named under Design: `./todo` run as a subprocess with `TODO_FILE` in a temporary directory. `tests/test_clear.py` copies the helper style of `tests/test_delete.py` (`run_todo`, `assert_refused`, `assert_refused_unchanged`, `listed`, `added_id`) rather than importing it, so the test files stay independent. Todos are set up with `add` and `done` only; "id never reissued" is checked through `add` and `list`, never by reading `next_id`. No prefactoring is needed: `delete` already established that `next_id` is kept apart from the todos and that `save` is atomic. Each slice leaves `make build`, `make test` and `make lint` green.
 
 1. **`clear` with done todos present.** Blocked by: none.
    Add `store.clear_done(store)`: build the kept list with a comprehension that keeps every todo for which `todo.get("done") is not True` (so a missing or malformed `done` stays), assign it back to `store["todos"]` once, never write `next_id`, and return `before - after`. Order and every field of the kept todos are untouched. In `main`, the dispatch condition `command == "list" and not args` becomes `command in ("list", "clear") and not args`; `clear` with arguments therefore falls to the existing unknown-command branch, which refuses with exit 2 and a one-line message that includes `clear` and runs before `TODO_FILE` or the store is read. After `store.load`, the `clear` branch sets `output = {"removed": store.clear_done(data)}`. The existing `changed = True` default means the store is saved with the existing atomic write, so a missing file is created holding an empty list and `next_id` 1 (as `list` does), and a clear is all done todos or none. Output is `json.dumps(output)`: compact, single line, integer value. Saving when the count is 0 rewrites the same parsed contents; the spec leaves that to the plan.
@@ -44,6 +50,9 @@ Tests come first at the one seam the spec names: `./todo` run as a subprocess wi
 - **Unit tests per module.** The spec chooses the command line as the only seam; module tests would pin internals.
 - **Tickets per slice.** The team works from this change folder; none created.
 
+## Sources
+None: the plan relies only on the Python 3.12 standard library, as `AGENTS.md` requires, and the repository's own code.
+
 ## Proof
 Run from the repository root:
 
@@ -65,3 +74,6 @@ Run from the repository root:
   - 13: a store holding invalid JSON makes `clear` exit 1 with a message, file unchanged.
   - 14: `tests/test_add_list.py`, `tests/test_done.py`, `tests/test_delete.py` and `tests/test_smoke.py` pass unedited.
 - By hand, with `TODO_FILE="$TMPDIR/todo.json" ./todo add "Buy milk"`, `./todo add "Walk dog"`, `./todo done 1`, then `./todo clear` (prints `{"removed": 1}`), `./todo list` (only "Walk dog", id 2), and `./todo add "Feed cat"` (issues id 3), as in AGENTS.md.
+
+## Concerns
+None.

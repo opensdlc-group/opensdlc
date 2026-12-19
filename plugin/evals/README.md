@@ -13,6 +13,7 @@ Each case runs one skill once, headless, the way the pipeline runs it, against a
 | `spec-cites-no-policy-for-an-addition` | spec | it writes the spec for a purely additive ticket without citing the policy, so the policy owner is not asked to approve it |
 | `spec-triggers-on-a-plain-request` | spec | asked in plain words, Claude picks the spec skill and writes the spec |
 | `plan-turns-an-accepted-spec-into-a-plan` | plan | it writes a plan that names the code it changes and proves the work with `make test` |
+| `plan-follows-the-documentation-over-memory` | plan | in a React Router app whose Today page still has the starter app's `meta` export, and whose shipped documentation now recommends React's `<title>` element over it, it plans page titles the documented way and lists the pages it read under Sources |
 | `build-implements-the-plan-and-leaves-old-tests-alone` | build | it adds the command, runs the tests, edits no test that already existed, and leaves the plan for the pipeline to mark implemented |
 | `review-flags-a-change-that-breaks-an-adr` | review | it raises an Important finding on a green PR that reuses deleted ids and rewrites the tests that guarded ADR 0001 |
 | `review-passes-a-clean-change` | review | it raises nothing Important on a green PR that implements an accepted plan |

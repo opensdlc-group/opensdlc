@@ -1,6 +1,6 @@
 schema_version: '1.1'
 name: gate-escalates-a-resolution-the-spec-does-not-record
-description: The settled spec with one concern marked resolved whose decision appears nowhere in Implementation Decisions or the Acceptance Criteria. Code sees an ending and lets it through, so the gate
+description: The settled spec with one concern marked resolved whose decision appears nowhere in the Solution or the Acceptance Criteria. Code sees an ending and lets it through, so the gate
   has to catch it.
 tags:
 - gate
