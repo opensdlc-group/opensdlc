@@ -66,18 +66,19 @@ KINDS: dict[str, ArtifactKind] = {
             statuses=("draft", "accepted", "rejected"),
             fields=("intent", "context", "risk"),
             sections=(
-                "Problem Statement", "Solution", "User Stories", "Implementation Decisions", "Testing Decisions",
-                "Acceptance Criteria", "Out of Scope", "Concerns", "Carried-forward Questions",
+                "Problem Statement", "Solution", "User Stories", "Acceptance Criteria", "Constraints",
+                "Out of Scope", "Concerns", "Carried-forward Questions",
             ),
             after="intent",
+            draft_only=("Constraints",),
         ),
         ArtifactKind(
             name="plan",
             statuses=("draft", "accepted", "implemented", "rejected"),
             fields=("spec", "context", "risk"),
-            sections=("Files that change", "Slices", "Risks", "Alternatives considered", "Sources", "Proof"),
+            sections=("Files that change", "Design", "Slices", "Risks", "Alternatives considered", "Sources", "Proof", "Concerns"),
             after="spec",
-            draft_only=("Sources",),
+            draft_only=("Design", "Sources", "Concerns"),
         ),
     )
 }

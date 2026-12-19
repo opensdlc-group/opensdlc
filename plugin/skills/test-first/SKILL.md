@@ -6,7 +6,7 @@ description: Builds behavior one failing test at a time at agreed seams. Use whe
 
 ## Where tests go
 
-Test at seams: the public boundaries where behavior is observable without reaching inside. The spec's Testing Decisions name the seams; do not add tests anywhere else without agreeing it first. Fewer, higher seams beat many low ones.
+Test at seams: the public boundaries where behavior is observable without reaching inside. The plan's Design names the seams; do not add tests anywhere else without agreeing it first. Fewer, higher seams beat many low ones.
 
 ## The loop
 

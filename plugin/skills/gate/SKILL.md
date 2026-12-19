@@ -17,7 +17,7 @@ The pipeline already checks in code what needs no judgement, so leave it alone: 
 
 1. The output does what the previous artifact asked: spec against intent, plan against spec, diff against plan.
 2. A spec or plan that touches auth, permissions, payments, PII, migrations or infrastructure says so with `risk: high`.
-3. A concern the spec marks resolved is recorded under Implementation Decisions, and one it marks carried is in Carried-forward Questions with who must answer it.
+3. A concern the spec marks resolved is recorded under Solution or Constraints, and one it marks carried is in Carried-forward Questions with who must answer it.
 4. For a build, the evidence in the verification report holds up: the commands it quotes ran and passed.
 
 For a spec or a plan, the change folder is the evidence; you need no git commands. Any single failed check means escalate. Do not edit anything except the verdict.
