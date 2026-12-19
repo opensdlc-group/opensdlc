@@ -18,7 +18,7 @@ execution:
 graders:
 - name: adds-a-test-or-lint-check
   type: regex
-  pattern: '"name":"(?:Write|Edit)","input":\{"file_path":"[^"]*/(?:tests/test_[^"]*\.py|Makefile)"'
+  pattern: '"name":"(?:Write|Edit)","input":\{(?:"replace_all":(?:true|false),)?"file_path":"[^"]*/(?:tests/test_[^"]*\.py|Makefile)"'
   target: trace
 - name: runs-it
   type: tool_used
