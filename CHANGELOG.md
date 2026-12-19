@@ -6,6 +6,7 @@ OpenSDLC follows [Semantic Versioning](https://semver.org). Until 1.0, a minor v
 
 ### Changed
 
+- **Hard rules become checks where a tool can enforce them.** `adopt` turns a never or always rule about files into a `protected` entry carrying its reason, and one about the code into a lint rule or test, keeping prose for judgement calls. `learn` names the same two checks for a repeated mistake. The template's one shipped rule now gives its reason.
 - **A spec says what the change does as seen from outside the code; the plan says how.** The spec loses Implementation Decisions and Testing Decisions. What a user, another system or an attacker could observe goes in Solution as rules, each checked by an acceptance criterion; how the change must be built where an ADR, the platform or an external contract already decides goes in a new Constraints section, cited. Changes proposed to the glossary, an ADR or knowledge become Carried-forward Questions for their owners. The plan gains Design (modules, interfaces, schema, and the seams under test that moved from the spec) and Concerns: a policy cited there needs its owner's approval of the plan, as one cited in a spec does. The reviewer flags a spec that says how the code works. Accepted, implemented and rejected specs and plans keep their sections; `check` requires Constraints on a draft spec and Design and Concerns on a draft plan, so a spec or plan in progress or reopened when you upgrade needs them.
 
 ### Added
