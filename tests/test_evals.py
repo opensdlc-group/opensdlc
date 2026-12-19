@@ -66,6 +66,8 @@ class Cases(unittest.TestCase):
                                          env={**os.environ, "PYTHONPATH": ".opensdlc/cli"})
                 self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
                 self.assertFalse((workspace / "knowledge/policies/secure-api.md").exists())
+                if ["repository"] not in steps(case):
+                    continue
                 for shared in SCENARIO.rglob("*.md"):
                     started = subprocess.run(["git", "show", f"main:{shared.relative_to(SCENARIO).as_posix()}"], cwd=workspace, capture_output=True, text=True).stdout
                     self.assertEqual(started, shared.read_text(), shared.name)

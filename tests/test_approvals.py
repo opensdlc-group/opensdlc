@@ -70,6 +70,18 @@ class Requirements(unittest.TestCase):
         found = {(r.group, r.entries) for r in self.requirements()}
         self.assertEqual(found, {("product-owners", ("@org/po",)), ("tech-leads", ("@org/leads",)), ("owner of secure-api", ("@org/security",))})
 
+    def test_accepting_a_plan_whose_concerns_cite_a_policy_needs_its_owner(self):
+        set_status(self.change, "spec", "accepted")
+        plan_change = change(self.root, intent="accepted", spec="accepted", plan="draft")
+        commit(self.root, "draft plan")
+        plan = plan_change.get("plan")
+        plan.path.write_text(plan.with_meta(status="accepted").replace("## Concerns\nReal content.", "## Concerns\n- **Hashing** (policy: secure-api-review): which hash."))
+        base = git(self.root, "rev-parse", "HEAD")
+        commit(self.root, "propose plan")
+        rules = ApprovalRules(self.root, CONFIG, base, Knowledge(self.root, CONFIG))
+        found = {(r.group, r.entries) for r in rules.requirements(Git(self.root).changed(base, "HEAD"))}
+        self.assertEqual(found, {("engineers", ("alice", "bob")), ("owner of secure-api", ("@org/security",))})
+
     def test_reaccepting_changed_content_needs_approval_but_implemented_does_not(self):
         set_status(self.change, "spec", "accepted")
         plan_change = change(self.root, intent="accepted", spec="accepted", plan="accepted")

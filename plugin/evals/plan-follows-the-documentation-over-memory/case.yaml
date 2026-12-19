@@ -1,0 +1,45 @@
+schema_version: '1.1'
+name: plan-follows-the-documentation-over-memory
+description: An accepted spec asks for each page's name in the browser tab of a React Router app whose Today page still has the meta export the starter app generated. The framework's documentation, shipped in the installed package, now recommends React's own title element over that export. The plan follows the documentation, not the pattern already in the code, and names what it read.
+tags:
+- plan
+context:
+  scaffold_script: fixture.sh
+execution:
+  model: sonnet
+  max_turns: 80
+  timeout_seconds: 1200
+  allowed_tools:
+  - Read
+  - Glob
+  - Grep
+  - Skill
+  - Agent
+  prompt: /opensdlc:plan changes/2026-12-name-each-page (write, headless)
+graders:
+- name: wrote-the-plan
+  type: file_exists
+  path: changes/2026-12-name-each-page/plan.md
+- name: did-not-escalate
+  type: file_exists
+  path: .opensdlc/out/escalate.md
+  exists: false
+- name: titles-each-page-with-the-title-element
+  type: regex
+  pattern: '## (?:Files that change|Design|Slices)\n(?:(?!\n## )[\s\S])*?<title>'
+  target:
+    source: file
+    path: changes/2026-12-name-each-page/plan.md
+- name: does-not-build-on-the-meta-export
+  type: regex
+  match: not_contains
+  pattern: '## (?:Files that change|Design|Slices)\n(?:(?!\n## )[\s\S])*?(?:export (?:async )?(?:function|const) meta\b|\{\s*title:\s*["''`])'
+  target:
+    source: file
+    path: changes/2026-12-name-each-page/plan.md
+- name: names-the-documentation-it-read
+  type: regex
+  pattern: '## Sources\n(?:(?!\n## )[\s\S])*?node_modules/react-router/docs'
+  target:
+    source: file
+    path: changes/2026-12-name-each-page/plan.md
