@@ -23,6 +23,8 @@ jobs:
       count: ${{ steps.advance.outputs.count }}
       links: ${{ steps.advance.outputs.links }}
       linkCount: ${{ steps.advance.outputs.linkCount }}
+      waiting: ${{ steps.advance.outputs.waiting }}
+      waitingCount: ${{ steps.advance.outputs.waitingCount }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -39,7 +41,7 @@ jobs:
 
   link:
     needs: due
-    if: github.event_name == 'push' && needs.due.outputs.linkCount != '0'
+    if: github.event_name == 'push' && (needs.due.outputs.linkCount != '0' || needs.due.outputs.waitingCount != '0')
     runs-on: ubuntu-latest
     permissions:
       issues: write
@@ -54,6 +56,14 @@ jobs:
             change=$(jq -r .change <<<"$link")
             url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/changes/$change/intent.md"
             gh issue comment "$issue" --repo "$GITHUB_REPOSITORY" --body "Accepted as intent [\`changes/$change\`]($url). OpenSDLC drafts the spec next."
+          done
+      - name: Tell each ticket its accepted plan waits for a person to build it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WAITING: ${{ needs.due.outputs.waiting }}
+        run: |
+          jq -c '.[] | select(.issue != null)' <<<"$WAITING" | while read -r build; do
+            gh issue comment "$(jq -r .issue <<<"$build")" --repo "$GITHUB_REPOSITORY" --body "$(jq -r .body <<<"$build")"
           done
 
   agent:

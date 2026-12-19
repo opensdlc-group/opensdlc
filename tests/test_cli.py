@@ -240,6 +240,37 @@ class Commands(unittest.TestCase):
         main(["--root", str(root), "advance", "--base", base, "--head", "HEAD"])
         self.assertEqual(json.loads(self.outputs()["links"]), [{"issue": 42, "change": "2026-10-claims-status"}])
 
+    def accept_plan(self, config: dict, risk: str) -> tuple[Path, str]:
+        root = git_repo(temp_project(config))
+        c = change(root, intent="accepted", spec="accepted", plan="draft")
+        intent = c.get("intent")
+        intent.path.write_text(intent.with_meta(ref="#42"))
+        plan = c.get("plan")
+        plan.path.write_text(plan.with_meta(risk=risk))
+        commit_all(root, "draft plan")
+        base = git(root, "rev-parse", "HEAD")
+        set_status(type(c).load(c.path), "plan", "accepted")
+        commit_all(root, "accept plan")
+        return root, base
+
+    def test_advance_tells_the_ticket_and_the_run_when_an_accepted_plan_waits_for_a_person(self):
+        root, base = self.accept_plan({}, "high")
+        summary = Path(temp_project()) / "summary"
+        with mock.patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(summary)}):
+            main(["--root", str(root), "advance", "--base", base, "--head", "HEAD"])
+        notice = ("The plan for `changes/2026-10-claims-status` is accepted. Plans at `high` risk are built by a person: "
+                  "start the build with `/opensdlc:build changes/2026-10-claims-status`. "
+                  "To have plans at `high` risk built on their own, add `high` to `stages.build.autoRisk` in `.opensdlc/config.json`.")
+        self.assertEqual(json.loads(self.outputs()["waiting"]), [{"issue": 42, "change": "2026-10-claims-status", "body": notice}])
+        self.assertEqual(self.outputs()["count"], "0")
+        self.assertIn(notice, summary.read_text())
+
+    def test_advance_says_nothing_when_an_accepted_plan_builds_on_its_own(self):
+        root, base = self.accept_plan({"stages": {"build": {"autoRisk": ["low"]}}}, "low")
+        main(["--root", str(root), "advance", "--base", base, "--head", "HEAD"])
+        self.assertEqual(self.outputs()["waitingCount"], "0")
+        self.assertEqual(self.outputs()["count"], "1")
+
     def test_accept_command_proposes_acceptance_and_pins(self):
         root = temp_project({})
         change(root, pinned=False, intent="accepted", spec="draft")
