@@ -10,7 +10,7 @@ Input: $ARGUMENTS
 ## A repeated mistake
 
 1. Confirm it is a repeat: the same correction in review or conversation at least twice.
-2. Classify it. A mechanical mistake (a banned API, an import shape, a file-location rule) gets a deterministic check: a lint rule, an OpenSDLC `protected` path, or a hook. Default to the check over the rule.
+2. Classify it. A mechanical mistake gets a deterministic check, which holds even when a session misses the rule: a file agents must not edit by hand gets a `protected` entry with the reason, which blocks file tools and shell writes in local and CI sessions while generators such as the package manager still write it; a banned API, an import shape or a value that belongs in one place gets a lint rule or test that the lint or test command runs, so verification and CI catch it. Default to the check over the rule.
 3. A judgment call gets one line under "Things agents get wrong" in `AGENTS.md`: an instruction, not a story, with the reason only if it is not obvious. Merge with an existing line rather than adding a near-duplicate, and keep `AGENTS.md` under a page.
 
 ## An incident or fixed vulnerability
