@@ -21,7 +21,7 @@ Change folder and mode: $ARGUMENTS
    - a wide mechanical refactor is sequenced expand, migrate in batches, contract, never forced into one slice
    - every slice names the slices that block it
 7. Write `plan.md` from [template.md](template.md). Name every file under Files that change, one path at the start of each line; globs are allowed for generated output. CI fails a PR that changes a file the plan does not list.
-8. Set `risk`:
+8. Set `risk`. `check` fails a plan below the floor that `riskyPaths` in `.opensdlc/config.json` sets for any file it changes:
    - `low`: small blast radius, covered by existing tests, no schema, auth, payments or infra change, and nothing that breaks a public API (additions are fine)
    - `high`: auth, permissions, payments, PII, migrations, infra, a breaking change to a public API, or anything the spec flags
    - `standard`: everything else

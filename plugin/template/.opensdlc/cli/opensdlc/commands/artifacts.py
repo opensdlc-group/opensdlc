@@ -4,6 +4,7 @@
 from ..artifacts import KINDS, Change
 from ..config import CHANGES_DIR, out_path
 from ..gitio import Git
+from .. import risk
 from ..knowledge import STAGES, Knowledge
 from .base import Command, load_change, print_findings
 
@@ -15,7 +16,7 @@ class CheckCommand(Command):
         knowledge = Knowledge(root, config)
         folders = sorted(p for p in (root / CHANGES_DIR).glob("*") if p.is_dir())
         changes = [Change.load(folder) for folder in folders]
-        findings = [f for change in changes for f in change.problems() + knowledge.change_problems(change)]
+        findings = [f for change in changes for f in change.problems() + knowledge.change_problems(change) + risk.plan_problems(change, config)]
         findings += knowledge.problems()
         errors = print_findings(findings)
         print(f"{len(changes)} changes and {len(knowledge.docs)} knowledge documents checked, {errors} errors, {len(findings) - errors} warnings")

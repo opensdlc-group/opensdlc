@@ -6,10 +6,11 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from .artifacts import KINDS, READY, Artifact, Change
+from .artifacts import KINDS, READY, RISKS, Artifact, Change
 from .config import CHANGES_DIR
 from .globs import matches
 from .knowledge import plan_files
+from .risk import floor
 
 CHANGE_LINE = re.compile(r"^(?i:change):\s*(?:changes/)?([a-z0-9][a-z0-9-]*)/?\s*$", re.M)
 
@@ -57,8 +58,13 @@ def check(root: Path, changed: list[str], body: str, config: dict, before: Calla
     missing = [i for i in ids if not (root / CHANGES_DIR / i / "plan.md").is_file() or not accepted_at_base(root, i, before)]
     if missing:
         return PlanMatch(False, f"Referenced changes have no plan accepted on the base branch: {', '.join(missing)}.")
-    listed = [f for i in ids for f in plan_files(Change.load(root / CHANGES_DIR / i).get("plan").section("Files that change"))]
+    plans = [Change.load(root / CHANGES_DIR / i).get("plan") for i in ids]
+    listed = [f for plan in plans for f in plan_files(plan.section("Files that change"))]
     extras = tuple(p for p in implementation if not matches(p, listed))
     if extras:
         return PlanMatch(False, f"Files changed that no plan lists under Files that change ({', '.join(ids)}). Update the plan in this PR or drop the change.", extras)
+    planned = max((plan.risk for plan in plans), key=lambda r: RISKS.index(r) if r in RISKS else -1)
+    needed = floor(implementation, config)
+    if needed and needed.above(planned):
+        return PlanMatch(False, f"{needed.path} needs at least '{needed.risk}' risk (riskyPaths '{needed.pattern}'), but the plan for {', '.join(ids)} is '{planned}'. Raise the plan's risk.", (needed.path,))
     return PlanMatch(True, f"Every changed file is in the plan for {', '.join(ids)}.")

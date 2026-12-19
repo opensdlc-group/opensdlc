@@ -11,7 +11,7 @@ OpenSDLC is an independent, open-source implementation of the stage-by-stage pro
 | Build | Skills as institutional knowledge | Stage skills ship in the plugin; policies in `knowledge/` with `skill` generate `.claude/skills/<skill>/SKILL.md`, kept current by `check`; shared policies sync in from one organization repository |
 | Build | Hooks as build-time guardrails | Plugin hooks: protected paths, `.env` and frozen tests for file tools and shell writes alike, secrets in edits, formatter on edit, verify-before-done on Stop |
 | Build | Parallel sessions and subagents | `verifier`, `simplifier` and `researcher` agents; the review keeps its three axes apart in one session and hands one to a sub-agent only when the diff is too large to hold |
-| Build | Auto mode for routine work | `stages.build.autoRisk`: accepted plans at that risk build headlessly, read-only and sandboxed, into a PR |
+| Build | Auto mode for routine work | `stages.build.autoRisk`: accepted plans at that risk build headlessly, read-only and sandboxed, into a PR. `riskyPaths` sets the lowest risk a plan touching a path may claim, so the author doesn't pick its own tier |
 | Test | Feedback loop | `AGENTS.md` Verifying; the Stop hook blocks "done" until `verify.commands` pass after the last edit; `/opensdlc:repro` with a hook-enforced test freeze |
 | Test | Continuous evals in CI | `evals/cases/*.json` run several times each by `opensdlc-evals.yml`, failing on a drop against main's last run, overall or per case |
 | Deploy | AI in the PR review loop | `REVIEW.md` and `/opensdlc:review` on three axes with the change's policies; keyed findings flag repeats and suggest `AGENTS.md` rules; reactions rate precision monthly; `@claude` fix loop; `/opensdlc:shepherd` |
