@@ -13,7 +13,7 @@ from ..config import CHANGES_DIR, out_path
 from ..gating import REPORT_FILE, Evidence, Verdict
 from ..gitio import Git
 from ..knowledge import Knowledge
-from ..pipeline import accepted_intents, next_actions, patch_problems
+from ..pipeline import accepted_intents, next_actions, patch_problems, waiting_builds
 from .base import Command, github_output, load_change, step_summary
 
 PLUGIN_REPOSITORY = re.compile(r"^[\w.-]+/[\w.-]+$")
@@ -47,9 +47,16 @@ class AdvanceCommand(Command):
             actions = next_actions(root, changed, config)
         except ValueError as error:
             raise SystemExit(str(error)) from None
-        links = accepted_intents(root, changed, lambda path: git.show(args.base, path))
+        def before(path: str) -> str | None:
+            return git.show(args.base, path)
+
+        links = accepted_intents(root, changed, before)
+        waiting = waiting_builds(root, changed, config, before)
         matrix = json.dumps({"include": [a.as_matrix_entry() for a in actions]})
-        github_output(matrix=matrix, count=str(len(actions)), links=json.dumps(links), linkCount=str(len(links)))
+        github_output(matrix=matrix, count=str(len(actions)), links=json.dumps(links), linkCount=str(len(links)),
+                      waiting=json.dumps(waiting), waitingCount=str(len(waiting)))
+        for build in waiting:
+            step_summary(build["body"])
         print(matrix)
         return 0
 

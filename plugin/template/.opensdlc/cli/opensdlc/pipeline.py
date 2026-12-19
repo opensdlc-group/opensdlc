@@ -19,6 +19,10 @@ ISSUE_REF = re.compile(r"^#(\d+)$")
 MODEL = re.compile(r"^[A-Za-z0-9][\w.\[\]-]*$")
 
 
+def auto_risk(config: dict) -> list[str]:
+    return config.get("stages", {}).get("build", {}).get("autoRisk", [])
+
+
 def role_tools(config: dict, role: str, default: str) -> str:
     return config.get("stages", {}).get(role, {}).get("allowedTools", default)
 
@@ -110,8 +114,7 @@ class BuildStage(Stage):
 
     def due(self, change: Change, config: dict) -> bool:
         plan = change.get("plan")
-        auto = config.get("stages", {}).get("build", {}).get("autoRisk", [])
-        return bool(plan and plan.status == "accepted" and not change.stale(plan) and plan.meta.get("risk") in auto)
+        return bool(plan and plan.status == "accepted" and not change.stale(plan) and plan.meta.get("risk") in auto_risk(config))
 
     def gate_tools(self, config: dict) -> str:
         return f"{super().gate_tools(config)},{role_tools(config, 'verify', READ_ONLY)}"
@@ -173,15 +176,41 @@ def patch_problems(entries: list[StagedEntry], scope: list[str], change: str, ex
     return problems + change_problems(entries, change, existing)
 
 
-def accepted_intents(root: Path, changed: list[str], before: Callable[[str], str | None]) -> list[dict]:
+def newly_accepted(root: Path, changed: list[str], kind: str, before: Callable[[str], str | None]) -> list[Artifact]:
     found = []
     for path in changed:
-        if not (path.startswith(f"{CHANGES_DIR}/") and path.endswith("/intent.md")) or not (root / path).is_file():
+        if not (path.startswith(f"{CHANGES_DIR}/") and path.endswith(f"/{kind}.md")) or not (root / path).is_file():
             continue
-        intent = Artifact.read(KINDS["intent"], root / path)
+        artifact = Artifact.read(KINDS[kind], root / path)
         previous = before(path)
-        was = Artifact.parse(KINDS["intent"], root / path, previous).status if previous else ""
-        ref = ISSUE_REF.match(intent.meta.get("ref", ""))
-        if intent.status == "accepted" and was != "accepted" and ref:
-            found.append({"issue": int(ref.group(1)), "change": Path(path).parts[1]})
+        was = Artifact.parse(KINDS[kind], root / path, previous).status if previous else ""
+        if artifact.status == "accepted" and was != "accepted":
+            found.append(artifact)
+    return found
+
+
+def ticket(intent: Artifact | None) -> int | None:
+    ref = ISSUE_REF.match(intent.meta.get("ref", "")) if intent else None
+    return int(ref.group(1)) if ref else None
+
+
+def accepted_intents(root: Path, changed: list[str], before: Callable[[str], str | None]) -> list[dict]:
+    return [{"issue": issue, "change": intent.path.parent.name}
+            for intent in newly_accepted(root, changed, "intent", before) if (issue := ticket(intent))]
+
+
+def build_notice(change_id: str, risk: str) -> str:
+    return (f"The plan for `{CHANGES_DIR}/{change_id}` is accepted. Plans at `{risk}` risk are built by a person: "
+            f"start the build with `/opensdlc:build {CHANGES_DIR}/{change_id}`. "
+            f"To have plans at `{risk}` risk built on their own, add `{risk}` to `stages.build.autoRisk` in `.opensdlc/config.json`.")
+
+
+def waiting_builds(root: Path, changed: list[str], config: dict, before: Callable[[str], str | None]) -> list[dict]:
+    found = []
+    for plan in newly_accepted(root, changed, "plan", before):
+        change = Change.load(plan.path.parent)
+        risk = plan.meta.get("risk", "")
+        if change.stale(change.get("plan")) or risk in auto_risk(config):
+            continue
+        found.append({"issue": ticket(change.get("intent")), "change": change.id, "body": build_notice(change.id, risk)})
     return found
