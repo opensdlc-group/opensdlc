@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from pathlib import Path
 
-from .artifacts import Change, Finding
+from .artifacts import Artifact, Change, Finding
 from .document import Document
 from .globs import matches
 
@@ -125,7 +125,9 @@ class Signals:
         if intent:
             parts += [intent.section("Affected users and systems"), intent.section("Problem"), intent.section("Constraints")]
         if spec and stage != "intent":
-            parts += [spec.section("Solution"), spec.section("Implementation Decisions")]
+            parts += [spec.section("Solution"), spec.section("Constraints")]
+        if plan and stage in ("build", "review"):
+            parts.append(plan.section("Design"))
         files = list(extra_files or [])
         if plan and stage in ("plan", "build", "review"):
             files += plan_files(plan.section("Files that change"))
@@ -234,12 +236,11 @@ class Knowledge:
     def by_reference(self) -> dict[str, KnowledgeDoc]:
         return {reference(alias): doc for doc in self.docs for alias in (doc.title, doc.skill, doc.name) if alias}
 
-    def concern_owners(self, change: Change) -> tuple[dict[str, str], list[str]]:
-        spec = change.get("spec")
-        if not spec:
+    def concern_owners(self, artifact: Artifact | None) -> tuple[dict[str, str], list[str]]:
+        if not artifact:
             return {}, []
         known = self.by_reference()
-        cited = list(dict.fromkeys(reference(c) for c in CONCERN_POLICY.findall(spec.section("Concerns"))))
+        cited = list(dict.fromkeys(reference(c) for c in CONCERN_POLICY.findall(artifact.section("Concerns"))))
         return {known[c].name: known[c].owner for c in cited if c in known}, [c for c in cited if c not in known]
 
     def skill_path(self, doc: KnowledgeDoc) -> Path:
@@ -294,8 +295,8 @@ class Knowledge:
         return [t for t in tags if allowed and t not in allowed]
 
     def change_problems(self, change: Change) -> list[Finding]:
-        _, unknown = self.concern_owners(change)
-        found = [Finding.error(f"{change.id}/spec.md: Concerns cite unknown policy '{name}'") for name in unknown]
+        found = [Finding.error(f"{change.id}/{kind}.md: Concerns cite unknown policy '{name}'")
+                 for kind in ("spec", "plan") for name in self.concern_owners(change.get(kind))[1]]
         intent = change.get("intent")
         tags = [t.lower() for t in intent.document.listed("tags")] if intent else []
         return found + [Finding.error(f"{change.id}/intent.md: tag '{t}' is not in knowledge.tags") for t in self.unlisted(tags)]

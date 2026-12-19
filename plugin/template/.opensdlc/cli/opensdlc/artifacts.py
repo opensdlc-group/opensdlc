@@ -36,6 +36,8 @@ class ArtifactKind:
     fields: tuple[str, ...]
     sections: tuple[str, ...]
     after: str | None = None
+    # Sections added after artifacts were first decided; one decided earlier may lack them, and editing it would stale its pins.
+    draft_only: tuple[str, ...] = ()
 
     @property
     def filename(self) -> str:
@@ -64,17 +66,19 @@ KINDS: dict[str, ArtifactKind] = {
             statuses=("draft", "accepted", "rejected"),
             fields=("intent", "context", "risk"),
             sections=(
-                "Problem Statement", "Solution", "User Stories", "Implementation Decisions", "Testing Decisions",
-                "Acceptance Criteria", "Out of Scope", "Concerns", "Carried-forward Questions",
+                "Problem Statement", "Solution", "User Stories", "Acceptance Criteria", "Constraints",
+                "Out of Scope", "Concerns", "Carried-forward Questions",
             ),
             after="intent",
+            draft_only=("Constraints",),
         ),
         ArtifactKind(
             name="plan",
             statuses=("draft", "accepted", "implemented", "rejected"),
             fields=("spec", "context", "risk"),
-            sections=("Files that change", "Slices", "Risks", "Alternatives considered", "Proof"),
+            sections=("Files that change", "Design", "Slices", "Risks", "Alternatives considered", "Sources", "Proof", "Concerns"),
             after="spec",
+            draft_only=("Design", "Sources", "Concerns"),
         ),
     )
 }
@@ -163,6 +167,8 @@ class Artifact:
             if value.startswith("<") and name != "context":
                 found.append(f"{self.path}: frontmatter field '{name}' still holds a template placeholder")
         for section in self.kind.sections:
+            if section in self.kind.draft_only and self.status != "draft":
+                continue
             if section not in self.document.headings:
                 found.append(f"{self.path}: missing section '## {section}'")
         if PLACEHOLDER.search(self.body):

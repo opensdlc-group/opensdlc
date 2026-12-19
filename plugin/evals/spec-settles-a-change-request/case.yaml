@@ -32,3 +32,11 @@ graders:
   target:
     source: file
     path: changes/2026-10-due-dates/spec.md
+- name: keeps-the-how-for-the-plan
+  type: regex
+  match: not_contains
+  flags: mi
+  pattern: '\bsrc/|\.py\b|temp[- ]?file|\b(?:ISO|date) parser\b|\bmodules?\b|\b(?:the|command-line) entry point\b|\bdispatch\b|^## (?:Implementation|Testing) Decisions'
+  target:
+    source: file
+    path: changes/2026-10-due-dates/spec.md

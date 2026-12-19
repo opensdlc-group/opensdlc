@@ -216,7 +216,7 @@ class Concerns(unittest.TestCase):
         spec.path.write_text(spec.text.replace("## Concerns\nReal content.", "## Concerns\n- **Logs** (policy: secure-api-review): tokens in logs.\n- **Retention** (policy: data-retention): unclear.\n- **Copy** (no policy): wording."))
         reloaded = type(c).load(c.path)
         knowledge = Knowledge(root, CONFIG, TODAY)
-        owners, unknown = knowledge.concern_owners(reloaded)
+        owners, unknown = knowledge.concern_owners(reloaded.get("spec"))
         self.assertEqual(owners, {"secure-api": "@org/security"})
         self.assertEqual(unknown, ["data-retention"])
         self.assertIn("unknown policy 'data-retention'", knowledge.change_problems(reloaded)[0].message)
@@ -227,8 +227,19 @@ class Concerns(unittest.TestCase):
         c = change(root, intent="accepted", spec="draft")
         spec = c.get("spec")
         spec.path.write_text(spec.text.replace("## Concerns\nReal content.", "## Concerns\n- **Logs** (policy: Secure API, rule 1; ADR 0004): tokens in logs.\n- **Auth** (policy: secure-api): new route."))
-        owners, unknown = Knowledge(root, CONFIG, TODAY).concern_owners(type(c).load(c.path))
+        owners, unknown = Knowledge(root, CONFIG, TODAY).concern_owners(type(c).load(c.path).get("spec"))
         self.assertEqual((owners, unknown), ({"secure-api": "@org/security"}, []))
+
+    def test_a_plan_that_cites_a_policy_needs_its_owner_too(self):
+        root = temp_project(CONFIG)
+        policy(root)
+        c = change(root, intent="accepted", spec="accepted", plan="draft")
+        plan = c.get("plan")
+        plan.path.write_text(plan.text.replace("## Concerns\nReal content.", "## Concerns\n- **Hashing** (policy: secure-api): which hash. \n- **Keys** (policy: key-rotation): unclear."))
+        reloaded = type(c).load(c.path)
+        knowledge = Knowledge(root, CONFIG, TODAY)
+        self.assertEqual(knowledge.concern_owners(reloaded.get("plan")), ({"secure-api": "@org/security"}, ["key-rotation"]))
+        self.assertIn("plan.md: Concerns cite unknown policy 'key-rotation'", knowledge.change_problems(reloaded)[0].message)
 
 
 if __name__ == "__main__":

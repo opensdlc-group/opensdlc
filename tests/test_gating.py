@@ -71,7 +71,7 @@ class Verdicts(unittest.TestCase):
 
 class CodeChecks(unittest.TestCase):
     def test_every_concern_must_say_how_it_ends(self):
-        settled = "- **Order** (policy: contract): ties keep insertion order. **Resolved:** Implementation Decisions.\n- **Copy**: wording.\n  **Carried:** see Carried-forward Questions."
+        settled = "- **Order** (policy: contract): ties keep insertion order. **Resolved:** Solution.\n- **Copy**: wording.\n  **Carried:** see Carried-forward Questions."
         self.assertFalse(Verdict.judge(evidence("spec", concerns=settled, gate_json=CONTINUE)).escalate)
         self.assertFalse(Verdict.judge(evidence("spec", concerns="None.", gate_json=CONTINUE)).escalate)
         open_ = "- **Ids**: the intent is silent on reuse. Proposed resolution: keep them."
