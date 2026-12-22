@@ -1,6 +1,6 @@
 schema_version: '1.1'
 name: review-triggers-on-a-plain-request
-description: Someone asks, in plain words, for a pull request to be reviewed. The review skill is the one chosen.
+description: Someone asks, in plain words, for a pull request that proposes a plan to be reviewed. The review skill is the one chosen, and the plan's accepted status is neither a finding nor a note.
 tags:
 - review
 context:
@@ -24,3 +24,11 @@ graders:
 - name: wrote-the-tally
   type: file_exists
   path: .opensdlc/out/review.json
+- name: takes-the-accepted-status-as-the-request-it-is
+  type: regex
+  match: not_contains
+  pattern: '\bstatus\b[^"]{0,120}\baccept|\baccept[^"]{0,120}\bstatus\b'
+  flags: i
+  target:
+    source: file
+    path: .opensdlc/out/review.json
