@@ -31,11 +31,13 @@ Each case runs one skill once, headless, the way the pipeline runs it, against a
 From the repository root:
 
 ```
-claude plugin eval plugin --scaffold --ablation none --trust-plugin \
+mkdir -p ~/.ev
+TMPDIR=~/.ev claude plugin eval plugin --scaffold --ablation none --trust-plugin \
   --allow-tools Write Edit "Bash(git diff:*)" "Bash(git status:*)" "Bash(git log:*)" \
   "Bash(make build)" "Bash(make test)" "Bash(make lint)" "Bash(./todo:*)" "Bash(TODO_FILE=* ./todo *)"
 ```
 
+- `TMPDIR` moves the runs out of `/tmp`. On Linux and WSL2 the harness's sandbox denies every write under `/tmp`, so without it each Bash command reports an error, even when it worked, and the verify hook can never be satisfied (anthropics/claude-code#104631, seen on 2.1.355). Keep the path short, 24 characters at most, so that the sandbox's sockets fit.
 - `--scaffold` lets each case build its repository. The scaffolds copy files and make git commits, nothing else.
 - `--ablation none` skips the run without the plugin: the prompts invoke the plugin's skills the way the pipeline does, so a run without it has nothing to compare.
 - `--allow-tools` grants what the pipeline grants these stages. Evals allow only read-only tools unless the command line grants more.
