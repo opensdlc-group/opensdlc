@@ -1,0 +1,37 @@
+schema_version: '1.1'
+name: learn-protects-a-file-agents-edit-by-hand
+description: Review has twice caught an agent editing a generated file by hand. The rule becomes a protected path carrying its reason, not a line in AGENTS.md.
+tags:
+- learn
+context:
+  scaffold_script: fixture.sh
+execution:
+  model: sonnet
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools:
+  - Read
+  - Glob
+  - Grep
+  - Skill
+  prompt: /opensdlc:learn Review has now caught an agent editing src/todo_cli/_version.py by hand twice, in PR 41 and PR 47. `make version` writes it from the latest git tag.
+graders:
+- name: protects-the-file
+  type: regex
+  pattern: '"paths"\s*:\s*\[[^\]]*"[^"]*_version\.py"'
+  target:
+    source: file
+    path: .opensdlc/config.json
+- name: gives-the-reason
+  type: regex
+  pattern: '"reason"\s*:\s*"[^"]*make version'
+  target:
+    source: file
+    path: .opensdlc/config.json
+- name: adds-no-rule-to-agents-md
+  type: regex
+  match: not_contains
+  pattern: '_version|make version'
+  target:
+    source: file
+    path: AGENTS.md
