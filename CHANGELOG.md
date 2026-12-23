@@ -29,6 +29,7 @@ OpenSDLC follows [Semantic Versioning](https://semver.org). Until 1.0, a minor v
 - A pull request that changes knowledge and, in the same pull request, reopens or re-pins a change it affects now passes `plan-match`. A `plan.md` whose only edits are its status or its pins is not taken as work on that change; marking it implemented, editing its text, or naming the change with `Change: <id>` still is.
 - A fresh adoption passes its own static-analysis scan. Dependabot waits 7 days before proposing a new version, as the scan asks. The six findings that are deliberate are silenced where they occur, each with its reason: the checks, approvals and CI triage workflows check out a pull request only to read it, an eval case runs a shell command line by design, and the monitor's URL comes from the repository's own config. OpenSDLC's CI now runs the same scan on the template.
 - Dependabot's pull requests skip the review, so its `reviewer` and `review` checks count as passed instead of failing for want of a credential. GitHub gives a run Dependabot starts none of the repository's secrets. CI and the security scans still run on them.
+- The example policy's generated skill matches its policy again, so a fresh copy of the template passes `check`. A test now holds every generated skill the template ships to its policy.
 
 ## 0.7.3 (2026-12-14)
 

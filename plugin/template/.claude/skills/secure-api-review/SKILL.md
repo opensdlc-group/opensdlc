@@ -2,7 +2,7 @@
 name: secure-api-review
 description: Apply the API security standard whenever creating or changing an external-facing endpoint, reviewing API code, or writing an OpenAPI spec. Applies the Secure API policy owned by @YOUR-ORG/security.
 ---
-<!-- opensdlc:generated from knowledge/policies/secure-api.md@785a19220b4f. Edit the policy, then run `python3 -m opensdlc skills`. -->
+<!-- opensdlc:generated from knowledge/policies/secure-api.md@be2557c3459e. Edit the policy, then run `python3 -m opensdlc skills`. -->
 # Secure API
 
 An example policy. Replace it with your own, keep the frontmatter shape, and run `python3 -m opensdlc skills`.
