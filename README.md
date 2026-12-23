@@ -45,7 +45,7 @@ It implements the process described in Anthropic's [AI-native SDLC playbook](htt
 | `opensdlc-intake` | Issue labelled `intent` | Drafts an intent from the ticket and opens it as a PR linked back to the issue |
 | `opensdlc-advance` | Push to main touching `changes/` | Runs the next stage for each newly accepted artifact, then the confidence gate in a session of its own (which verifies a build before it judges), and opens the result as a PR |
 | `opensdlc-review` | Every PR | Standards, Spec and Security axes against `REVIEW.md`, the change's artifacts and its policies; inline findings; resolves its own findings that do not come back; tally with suggested `AGENTS.md` rules for repeats |
-| `opensdlc-claude` | `@claude` from a member | Fix loop on review comments |
+| `opensdlc-claude` | `@claude` from someone who can write | Answers where it was asked, and pushes the change asked for once the patch check passes |
 | `opensdlc-evals` | Agent configuration changes; nightly | Runs every case several times and fails on a drop against main's last run |
 | `opensdlc-security` | Every PR; weekly | Secret, dependency and static-analysis scans |
 | `opensdlc-ci-triage` | A failed CI run on a PR | Diagnosis posted as a PR comment |
@@ -61,7 +61,7 @@ It implements the process described in Anthropic's [AI-native SDLC playbook](htt
 
 Every agent job is read-only. It checks out without credentials, runs Claude Code inside its OS sandbox with the API key and GitHub tokens hidden from shell commands and network limited to package registries and GitHub, and uploads its work as a patch. A separate job checks the patch against the untouched checkout before applying it: it refuses anything that leaves the stage's scope or change folder, touches what Claude Code, git or the pipeline act on (`.github/`, `.opensdlc/`, `.claude/`, `.mcp.json`, `CLAUDE.md`, `.gitattributes`, knowledge, eval cases), or adds a symlink. Only then does it open the PR. [docs/security-model.md](docs/security-model.md) has the details and what is out of scope.
 
-Every workflow that runs an agent calls one shared step, `.github/actions/opensdlc-agent`. The Claude Code action, its version and its settings are named there and nowhere else; the workflows only hand the step its credentials. A session that is given a prompt runs on any event, so a stage can start from a push; only the session that answers an `@claude` comment needs the event that carried it. A second agent is a change to that step, to `.github/actions/opensdlc-sandbox`, which prepares the runner, and to the eval runner, which starts the agent itself. It also needs a settings file and a version of the skills of its own.
+Every workflow that runs an agent calls one shared step, `.github/actions/opensdlc-agent`. The Claude Code action, its version and its settings are named there and nowhere else; the workflows only hand the step its credentials. A second agent is a change to that step, to `.github/actions/opensdlc-sandbox`, which prepares the runner, and to the eval runner, which starts the agent itself. It also needs a settings file and a version of the skills of its own.
 
 Each job is offered only the tools its permissions name, and its Bash runs only the commands those permissions name, even inside the sandbox. Build runs on Haiku; every other stage and every judge runs on your default model, so a stronger model decides whether the work goes through. [docs/evidence.md](docs/evidence.md) shows what each of these choices did on the benchmark.
 
@@ -105,7 +105,7 @@ CI never loads whatever the marketplace holds today. Every workflow checks out t
 
 - Shell write detection parses commands; it cannot see inside a script the agent runs. The OS sandbox in CI and in [docs/managed-settings.example.json](docs/managed-settings.example.json) is the layer that stops those.
 - Environment gates match command and tool patterns. Treat them as a guardrail on top of GitHub environment protection and short-lived credentials, not a replacement.
-- `@claude` is the one agent with write access, because it pushes fixes to the PR it was asked about. Only repository members can invoke it.
+- `@claude` answers only people who can write to the repository, and never on a pull request from a fork. On an issue it answers and changes nothing.
 - OpenSDLC needs a GitHub identity of its own to open pull requests: a GitHub App, or a token on a machine account. PRs opened with the default `GITHUB_TOKEN` would not trigger the checks they need before they can merge, and PRs opened with your own token are yours, so you could not approve them.
 
 ## Getting help and contributing

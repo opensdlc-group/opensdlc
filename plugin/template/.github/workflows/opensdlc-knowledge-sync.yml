@@ -38,6 +38,11 @@ jobs:
           cp -R "$SOURCE/." knowledge/org/
           rm -rf .opensdlc-org-knowledge
           python -P -m opensdlc skills
+      - uses: ./.github/actions/opensdlc-identity
+        with:
+          app-client-id: ${{ vars.OPENSDLC_APP_CLIENT_ID }}
+          app-private-key-set: ${{ secrets.OPENSDLC_APP_PRIVATE_KEY != '' }}
+          token-set: ${{ secrets.OPENSDLC_PR_TOKEN != '' }}
       - id: bot
         if: vars.OPENSDLC_APP_CLIENT_ID != ''
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0

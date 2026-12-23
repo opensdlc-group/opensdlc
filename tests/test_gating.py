@@ -105,16 +105,20 @@ class CodeChecks(unittest.TestCase):
 
 
 class PluginPin(unittest.TestCase):
-    def run_plugin(self, config: dict) -> tuple[int | str, str, str]:
+    def run_plugin(self, config: dict, command: str = "plugin") -> tuple[int | str, str, str]:
         root = temp_project(config)
         outputs = root / "github-output"
         printed = io.StringIO()
         with contextlib.redirect_stdout(printed), unittest.mock.patch.dict(os.environ, {"GITHUB_OUTPUT": str(outputs)}):
             try:
-                code = main(["--root", str(root), "plugin"])
+                code = main(["--root", str(root), command])
             except SystemExit as stopped:
                 code = str(stopped)
         return code, printed.getvalue(), outputs.read_text() if outputs.is_file() else ""
+
+    def test_a_workflow_outside_the_pipeline_can_read_the_tools_a_build_may_use(self):
+        _, _, outputs = self.run_plugin({"stages": {"build": {"allowedTools": "Read,Edit(src/**),Bash(make test)"}}}, "build-tools")
+        self.assertEqual(outputs, "allowedTools=Read,Edit(src/**),Bash(make test)\ntools=Read,Edit,Write,Bash\n")
 
     def test_ci_loads_the_plugin_at_the_repository_and_ref_the_config_pins(self):
         code, printed, outputs = self.run_plugin({"plugin": {"repository": "acme/opensdlc", "ref": "v0.5.0"}})
