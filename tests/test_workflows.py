@@ -28,6 +28,8 @@ CREDENTIALS = {
     "claude-code-oauth-token": "secrets.CLAUDE_CODE_OAUTH_TOKEN",
 }
 CREDENTIAL_CHECK = re.compile(r"- name: Check the session has exactly one credential\n.*?\n      run: \|\n((?:        [^\n]*\n)+)", re.S)
+IDENTITY = "uses: ./.github/actions/opensdlc-identity"
+IDENTITY_CHECK = re.compile(r"\n      run: \|\n((?:        [^\n]*\n)+)")
 MATRIX = re.compile(r"^\$\{\{ matrix\.(\w*)AllowedTools \}\}$|^\$\{\{ matrix\.allowedTools \}\}$")
 INVOCATION = re.compile(r"^\s*(?:run: )?python3? (?P<flags>(?:-\w+ )*)-m opensdlc", re.M)
 
@@ -209,7 +211,7 @@ class OneAgentStep(unittest.TestCase):
 
 
     def test_dependabot_watches_every_shared_step_for_new_action_versions(self):
-        steps = sorted(path.parent.name for path in ACTIONS.glob("*/action.yml"))
+        steps = sorted(path.parent.name for path in ACTIONS.glob("*/action.yml") if "uses: " in path.read_text())
         for path, prefix in ((REPO / ".github" / "dependabot.yml", "/plugin/template"), (TEMPLATE / ".github" / "dependabot.yml", "")):
             watched = re.findall(rf"^      - {prefix}/\.github/actions/([\w-]+)$", path.read_text(), re.M)
             self.assertEqual(watched, steps, path)
@@ -232,6 +234,48 @@ class PullRequestIdentity(unittest.TestCase):
                 self.assertIn("client-id: ${{ vars.OPENSDLC_APP_CLIENT_ID }}", step, where)
                 self.assertIn("private-key: ${{ secrets.OPENSDLC_APP_PRIVATE_KEY }}", step, where)
         self.assertEqual(opened, 4)
+
+    def check(self, **settings):
+        env = {"PATH": os.environ["PATH"], "APP_CLIENT_ID": "", "APP_KEY_SET": "false", "TOKEN_SET": "false", **settings}
+        block = IDENTITY_CHECK.search((ACTIONS / "opensdlc-identity" / "action.yml").read_text() + "\n").group(1)
+        done = subprocess.run(["bash", "-eo", "pipefail", "-c", "".join(line[8:] for line in block.splitlines(keepends=True))], env=env, capture_output=True, text=True)
+        return done.returncode, done.stdout
+
+    def test_either_identity_is_enough(self):
+        for one in ({"APP_CLIENT_ID": "Iv1", "APP_KEY_SET": "true"}, {"TOKEN_SET": "true"}):
+            self.assertEqual(self.check(**one), (0, ""), one)
+
+    def test_no_identity_names_both_ways_to_give_one(self):
+        code, said = self.check()
+        self.assertEqual(code, 1)
+        for name in ("OPENSDLC_APP_CLIENT_ID", "OPENSDLC_APP_PRIVATE_KEY", "OPENSDLC_PR_TOKEN"):
+            self.assertIn(name, said)
+
+    def test_an_app_without_its_key_says_so_even_when_a_token_is_stored(self):
+        code, said = self.check(APP_CLIENT_ID="Iv1", TOKEN_SET="true")
+        self.assertEqual(code, 1)
+        self.assertIn("OPENSDLC_APP_PRIVATE_KEY secret is not set", said)
+
+    def test_a_missing_identity_stops_the_run_before_it_costs_a_session(self):
+        for name in ("opensdlc-advance.yml", "opensdlc-intake.yml"):
+            agent = split(WORKFLOWS / name)[1]["agent"]
+            self.assertLess(agent.index(IDENTITY), agent.index(AGENT), name)
+
+    def test_the_monitor_runs_its_runbook_before_it_needs_an_identity(self):
+        jobs = split(WORKFLOWS / "opensdlc-monitor.yml")[1]
+        self.assertNotIn(IDENTITY, jobs["agent"])
+        self.assertLess(jobs["propose"].index("gh workflow run"), jobs["propose"].index(IDENTITY))
+        self.assertLess(jobs["propose"].index(IDENTITY), jobs["propose"].index("create-pull-request"))
+
+    def test_the_check_learns_whether_a_secret_is_set_and_never_its_value(self):
+        steps = [body for path in WORKFLOWS.glob("*.yml") for body in re.findall(rf"{re.escape(IDENTITY)}\n        with:\n((?:          .*\n)+)", path.read_text())]
+        self.assertEqual(len(steps), 4)
+        for step in steps:
+            self.assertEqual(step.splitlines(), [
+                "          app-client-id: ${{ vars.OPENSDLC_APP_CLIENT_ID }}",
+                "          app-private-key-set: ${{ secrets.OPENSDLC_APP_PRIVATE_KEY != '' }}",
+                "          token-set: ${{ secrets.OPENSDLC_PR_TOKEN != '' }}",
+            ])
 
 
 class PinnedPlugin(unittest.TestCase):

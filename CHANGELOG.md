@@ -31,6 +31,7 @@ OpenSDLC follows [Semantic Versioning](https://semver.org). Until 1.0, a minor v
 - Dependabot's pull requests skip the review, so its `reviewer` and `review` checks count as passed instead of failing for want of a credential. GitHub gives a run Dependabot starts none of the repository's secrets. CI and the security scans still run on them.
 - The example policy's generated skill matches its policy again, so a fresh copy of the template passes `check`. A test now holds every generated skill the template ships to its policy.
 - The review tuning report no longer suggests silencing a finding that people have also voted up. It gives both counts and suggests narrowing the rule instead.
+- A repository with no identity to open pull requests with now stops with a message naming the settings to add: the App's variable and secret, or `OPENSDLC_PR_TOKEN`. The advance and intake workflows check before their agent runs, so a missing setting costs no session. The monitor checks after its runbook, so a rollback never waits on it. Copy the new `.github/actions/opensdlc-identity/` with the workflows when you upgrade.
 
 ## 0.7.3 (2026-12-14)
 
