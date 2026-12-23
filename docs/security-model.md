@@ -49,7 +49,7 @@ A comment can come from anyone, and the issue or pull request around it holds te
 - **The request job** runs no agent. It goes on only when the person who called can write to the repository, which being a member or collaborator does not settle. It stops on a pull request that is closed, comes from a fork, or whose branch is the default branch.
 - **The agent job** is read-only like every other. It gets the calling comment as `request.md`, the only source of instructions, and the rest as data: the conversation, the diff, and every review thread with the one the comment is in marked. Telling a model which text to obey is guidance, not a barrier. The barrier is that nothing it does leaves the job except a patch and a reply.
 - **The respond job** holds the patch to `patch-check`, as the PR job does. On a pull request about one change, that change's folder is in scope; otherwise none is. It commits, and pushes without force, so a branch that moved on refuses it. The reply says whether anything was pushed, and is posted with the default token, whose comments start no workflow.
-- **Both jobs run the default branch's `.github/`, `.opensdlc/`, `.claude/` and `.mcp.json`** in place of the pull request's, so a pull request cannot loosen the rules its own patch is judged by.
+- **Both jobs run the default branch's `.github/actions/`, `.opensdlc/`, `.claude/` and `.mcp.json`** in place of the pull request's, so a pull request cannot loosen the rules its own patch is judged by.
 - **What remains.** An outsider's text can still mislead the agent into a bad change within those limits, or a wrong answer. The change is a commit on a pull request, which still needs its checks and approvals to merge.
 
 ## Rules a PR cannot loosen
