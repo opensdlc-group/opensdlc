@@ -18,6 +18,8 @@ Treat the request as a tree of decisions and work it in rounds.
 
 Cover: who is affected, what they cannot do today and how they know, what better looks like, constraints that must hold, and what is out of scope. Ask about the problem, never the solution.
 
+An intent holds one problem: something a person cannot do today, said without naming a feature. Two parts are separate problems when solving either one alone would help somebody. A part nobody would ask for on its own, such as a record the work needs, belongs to the problem that needs it. When they describe several, list them, agree which comes first, write that one, and offer to write the next.
+
 ## Write
 
 1. Note the time the conversation started, in ISO 8601, for `started`.

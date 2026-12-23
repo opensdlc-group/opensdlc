@@ -10,7 +10,7 @@ Each folder is one change, named `YYYY-MM-<slug>`, and holds the artifact chain 
 
 ## What needs a change
 
-A change folder records a new want: something the product should do, or stop doing, that a person or another system would notice. Other work is recorded where it belongs, with no folder:
+A change folder records a new want: something the product should do, or stop doing, that a person or another system would notice. One folder holds one problem, and a second problem gets a folder of its own. Other work is recorded where it belongs, with no folder:
 
 | The work | Where it goes |
 | :- | :- |
