@@ -17,7 +17,7 @@ When the arguments say `headless`, a pipeline is running you and nobody is watch
 6. Run every command in the plan's Proof section. The OpenSDLC hooks will not let the session finish until the commands in `verify.commands` have passed after your last edit, on their own: no `||`, `;` or pipes. Never skip, weaken or delete a failing test.
 7. Interactively, run the `opensdlc:review` skill on the branch, fix every Important finding, and note judgment calls for the human reviewer. Headless, skip this: the pipeline's review stage runs next.
 8. Interactively, get a final check from a context that did not write the code: the `opensdlc:verifier` agent, or the `opensdlc:verify` skill in a fresh session. Fix what it reports and re-run it. Headless, skip this: the pipeline's gate session verifies the build with `opensdlc:verify` before it judges, in a context of its own.
-9. Interactively, set the plan's `status: implemented` in the final commit and put `Change: <id>` in the PR description. Headless, leave both to the pipeline: it marks the plan implemented when nothing escalated.
+9. Interactively, set the plan's `status: implemented` in the final commit and put `Change: <id>` in the PR description. When the PR is already open, bring its title and description up to date with the branch before you push, because the reviewer reads them when the push arrives. Headless, leave both to the pipeline: it marks the plan implemented when nothing escalated.
 10. Report what changed, the verification output, and what the reviewer should look at first.
 
 ## Escalating from a headless run

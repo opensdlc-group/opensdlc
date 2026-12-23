@@ -34,6 +34,9 @@ class Git:
             listed = self.run("diff", "--name-only", "-z", "--no-renames", f"{base}...{head}").stdout
         return [path for path in listed.split("\0") if path]
 
+    def has_remote(self) -> bool:
+        return bool(self.run("remote", check=False).stdout.strip())
+
     def last_commit(self, path: str) -> str:
         return self.run("log", "-1", "--format=%h %s", "--", path).stdout.strip()
 

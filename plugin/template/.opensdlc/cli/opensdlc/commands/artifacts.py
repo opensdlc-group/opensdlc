@@ -1,8 +1,11 @@
 # Copyright 2026 The OpenSDLC Authors
 # SPDX-License-Identifier: Apache-2.0
 
+import os
+
 from ..artifacts import KINDS, Change
 from ..config import CHANGES_DIR, out_path
+from ..description import PullRequestDescription
 from ..gitio import Git
 from .. import risk
 from ..knowledge import STAGES, Knowledge
@@ -78,6 +81,11 @@ class AcceptCommand(Command):
         change = load_change(root, args.change)
         change.pin(False, Knowledge(root, config).context_for)
         print(f"{change.accept(args.kind)} proposed for acceptance; merging the approved PR accepts it")
+        # In the pipeline the pull request opens later, with a description of its own.
+        if not os.environ.get("GITHUB_ACTIONS") and Git(root).has_remote():
+            said = PullRequestDescription().propose(args.kind)
+            if said:
+                print(said)
         return 0
 
 
