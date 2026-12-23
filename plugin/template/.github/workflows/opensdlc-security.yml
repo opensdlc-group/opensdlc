@@ -24,19 +24,24 @@ jobs:
           extra_args: --results=verified,unknown
 
   dependency-scan:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
-      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
-        with:
-          go-version: stable
-      - run: go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.3.8
+      - name: Download the scanner and check it is the published release
+        env:
+          VERSION: 2.3.8
+          # From osv-scanner_SHA256SUMS on the release page. Change it with the version.
+          SHA256: bc98e15319ed0d515e3f9235287ba53cdc5535d576d24fd573978ecfe9ab92dc
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/osv-scanner" "https://github.com/google/osv-scanner/releases/download/v$VERSION/osv-scanner_linux_amd64"
+          echo "$SHA256  $RUNNER_TEMP/osv-scanner" | sha256sum --check --strict
+          chmod +x "$RUNNER_TEMP/osv-scanner"
       - name: Known vulnerabilities in dependencies
         run: |
           set +e
-          "$(go env GOPATH)/bin/osv-scanner" scan source --recursive .
+          "$RUNNER_TEMP/osv-scanner" scan source --recursive .
           code=$?
           set -e
           if [ "$code" -eq 128 ]; then

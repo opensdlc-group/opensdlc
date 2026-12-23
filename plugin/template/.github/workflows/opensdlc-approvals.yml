@@ -21,7 +21,7 @@ jobs:
   # Not named approvals: the gate is the opensdlc/approvals status, and a branch rule left requiring the old job must block, not pass.
   report:
     if: github.event_name != 'pull_request_review' || github.event.review.state != 'commented'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     steps:
       # Reads the pull request as data and judges it with the base branch's .opensdlc, restored next; nothing from the pull request runs.
       # nosemgrep: yaml.github-actions.security.pull-request-target-code-checkout.pull-request-target-code-checkout

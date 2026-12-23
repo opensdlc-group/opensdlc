@@ -356,6 +356,32 @@ class AnsweringAComment(unittest.TestCase):
         self.assertEqual(re.findall(r"permission-([\w-]+): (\w+)", respond), [("contents", "write")])
 
 
+class Cost(unittest.TestCase):
+    FULL_RUNNER = {
+        "opensdlc-security.yml:secret-scan": "its action runs in Docker",
+        "opensdlc-security.yml:static-analysis": "the scan uses every core",
+        "opensdlc-evals.yml:evals": "it runs agents for up to two hours",
+        "opensdlc-metrics.yml:collect": "it may take longer than the small runner's 15 minutes",
+        "rollback-deploy.yml:rollback": "the repository's own rollback command decides what it needs",
+    }
+
+    def test_a_job_runs_on_the_small_runner_unless_it_runs_an_agent_or_has_a_reason(self):
+        for path in sorted(WORKFLOWS.glob("*.yml")):
+            for name, body in split(path)[1].items():
+                where, runner = f"{path.name}:{name}", re.search(r"^    runs-on: (\S+)$", body, re.M)
+                if runner is None:
+                    self.assertIn("    uses: ./.github/workflows/", body, where)
+                    continue
+                full = AGENT in body or where in self.FULL_RUNNER
+                self.assertEqual(runner.group(1), "ubuntu-latest" if full else "ubuntu-slim", where)
+
+    def test_the_dependency_scanner_is_checked_before_it_runs_and_never_built(self):
+        scan = split(WORKFLOWS / "opensdlc-security.yml")[1]["dependency-scan"]
+        self.assertNotIn("go install", scan)
+        self.assertRegex(scan, r"SHA256: [0-9a-f]{64}\n")
+        self.assertLess(scan.index("sha256sum --check --strict"), scan.index("scan source"))
+
+
 class PinnedPlugin(unittest.TestCase):
     UNPLUGGED = {"opensdlc-ci-triage.yml:agent"}
 

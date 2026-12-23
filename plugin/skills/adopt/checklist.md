@@ -18,6 +18,7 @@
 - [ ] The CI workflow name in `opensdlc-ci-triage.yml` and the `ci-failure-rate` monitor matches this repo's CI workflow.
 
 ## Secrets and variables (admin)
+- [ ] On a private repository, set a budget for GitHub Actions. When the included usage is spent and no budget is set, GitHub refuses to start any job, so checks fail and stages stop until the next billing cycle.
 - [ ] One credential for the agent. Set exactly one: an agent job stops if it finds neither, or both.
   - Secret `ANTHROPIC_API_KEY`, a Claude Console key. The usual choice.
   - Or secret `CLAUDE_CODE_OAUTH_TOKEN`, from `claude setup-token`. It runs on one person's Claude subscription and spends that person's usage, so it suits a repository only they work in. It lasts a year.

@@ -10,7 +10,7 @@ permissions:
   contents: read
 jobs:
   detect:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     permissions:
       contents: read
       actions: read
@@ -103,7 +103,7 @@ jobs:
   propose:
     needs: [detect, agent]
     if: ${{ !cancelled() && needs.detect.outputs.count != '0' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.detect.outputs.matrix) }}
