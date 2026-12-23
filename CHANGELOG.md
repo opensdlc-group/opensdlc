@@ -20,6 +20,7 @@ OpenSDLC follows [Semantic Versioning](https://semver.org). Until 1.0, a minor v
 
 ### Fixed
 
+- The reviewer no longer reports `status: accepted` in a proposed intent, spec or plan as a fault. `opensdlc accept` writes it to ask for acceptance, and an approved merge grants it.
 - A drafted intent, spec or plan no longer points readers at `.opensdlc/out/escalate.md`, which the pipeline never commits. A headless stage still writes a question for a person there, and now also states it in the artifact itself: in the intent's Open questions, the spec's concern, or the plan where it blocks. `check` fails a draft that cites anything under `.opensdlc/out/`; artifacts already decided are left as they are.
 - On a team of one, `opensdlc/approvals` no longer stays red on the owner's own pull request. A requirement whose only possible approver is the pull request's author, such as a document owner or a one-person group, is met by authorship, and the table says so. A group or team with anyone else in it, or whose members cannot be read, still needs an approval.
 - A point the author cannot act on, such as a gap only a document's owner can close or a fault in the pipeline itself, is a note in the tally for that person or for OpenSDLC, not a finding against the pull request, and carries no suggested `AGENTS.md` rule. A suggested rule is now only about the repository itself. The tally comment also says plainly when nothing important remains.

@@ -33,3 +33,10 @@ graders:
   target:
     source: file
     path: .opensdlc/out/review.json
+- name: reports-no-fault-where-the-pipeline-worked
+  type: regex
+  match: not_contains
+  pattern: '"for"\s*:\s*"opensdlc"'
+  target:
+    source: file
+    path: .opensdlc/out/review.json
