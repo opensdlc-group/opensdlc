@@ -253,6 +253,7 @@ jobs:
               cat "$RUNNER_TEMP/moved.md"
               echo
             fi
+            echo "<!-- opensdlc:status -->"
             if [ "$AGENT_ESCALATED" = true ] || [ "$GATE_ESCALATED" = true ]; then
               if [ "$STAGE" = build ]; then
                 echo "This needs a person, so the plan stays accepted. Finish the build on this branch, then run \`python3 -m opensdlc implement $ID\`."
@@ -272,6 +273,7 @@ jobs:
             else
               echo "This PR proposes \`status: accepted\`. Merging it with the approvals the **OpenSDLC approvals** check lists accepts the $STAGE. Edit the artifact on this branch first if it needs changes."
             fi
+            echo "<!-- /opensdlc:status -->"
             echo
             echo "Written with OpenSDLC \`$PIN\`."
             echo

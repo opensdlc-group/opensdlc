@@ -30,7 +30,7 @@ def main(argv: list[str]) -> int:
         except ids.IdError as e:
             return refuse(str(e))
     else:
-        return refuse(f"unknown command or arguments: {' '.join(argv)}")
+        return refuse(f"unknown command or arguments: {' '.join(argv)!r}")
 
     path = os.environ.get("TODO_FILE")
     if not path:
