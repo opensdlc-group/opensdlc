@@ -9,17 +9,21 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
+from . import planmatch
 from .artifacts import KINDS, READY, Artifact
 from .config import CHANGES_DIR
 from .document import Document
 from .gitio import Git
 from .knowledge import Knowledge
+from .planmatch import NO_CHANGE, NO_CHANGE_RULE, implementation_files, no_change_reason
+from .risk import floor
 
 Shell = Callable[[list[str]], str]
 CONTEXT = "opensdlc/approvals"
 # GitHub's reference names no limit on a status description. Zuul reports GitHub refusing more than 140 characters in its testing:
 # https://opendev.org/zuul/zuul/commit/fb6cc99768104e40bc3c709dfe8a0c8ad09e6123
 DESCRIPTION_LIMIT = 140
+LAST_EDIT = "query($owner: String!, $name: String!, $number: Int!) { repository(owner: $owner, name: $name) { pullRequest(number: $number) { lastEditedAt } } }"
 
 
 def gh(args: list[str], token: str | None) -> str:
@@ -113,6 +117,21 @@ class ApprovalRules:
         if document is None or not document.meta.get("kind") or not document.meta.get("owner"):
             return []
         return [Requirement(path, "document owner", (document.meta["owner"],), "knowledge documents change with their owner's approval")]
+
+    def for_no_change(self, changed: list[str], body: str) -> list[Requirement]:
+        if not self.config.get("planMatch", {}).get("required") or self.planned(changed, body):
+            return []
+        reason = no_change_reason(body)
+        if not reason:
+            # Unmet until the description names one, so an edit cannot pass plan-match while an older verdict still stands here.
+            return [Requirement("This pull request", "a change, or the reason it needs none", ("Change: line in the description",), "no accepted plan covers its files")]
+        rule = self.rules.get(NO_CHANGE_RULE, {})
+        risky = floor(implementation_files(changed, self.config), self.config)
+        names = [*rule.get("require", []), *(rule.get("high", []) if risky and risky.risk == "high" else [])]
+        return [self.group(n, "Change: none", f"the description says: {reason}") for n in names]
+
+    def planned(self, changed: list[str], body: str) -> bool:
+        return planmatch.check(self.root, changed, NO_CHANGE.sub("", body or ""), self.config, lambda path: self.git.show(self.base, path)).ok
 
     def requirements(self, changed: list[str]) -> list[Requirement]:
         sources = tuple(self.config.get("knowledge", {}).get("sources", ["knowledge/"]))
@@ -209,14 +228,14 @@ def author(pr: dict, excluded: frozenset[str]) -> str | None:
     return None if login in agent_logins(excluded) else login
 
 
-def approvers(pr: dict, excluded: frozenset[str]) -> frozenset[str]:
+def approvers(pr: dict, excluded: frozenset[str], after: str = "") -> frozenset[str]:
     agents = agent_logins(excluded)
     latest = {}
     for review in sorted(pr.get("reviews", []), key=lambda r: r.get("submittedAt") or ""):
         login = person(review.get("author"))
         if login and review.get("state") in ("APPROVED", "CHANGES_REQUESTED", "DISMISSED"):
             current = (review.get("commit") or {}).get("oid") == pr.get("headRefOid")
-            latest[login] = review["state"] if current else "STALE"
+            latest[login] = review["state"] if current and (review.get("submittedAt") or "") > after else "STALE"
     author = (pr.get("author") or {}).get("login", "").lower().removesuffix("[bot]")
     return frozenset(login for login, state in latest.items() if state == "APPROVED" and login != author and login not in agents)
 
@@ -249,4 +268,9 @@ def required_reviewers(requirements: list[Requirement]) -> tuple[list[str], list
 
 
 def pull_request(number: int, shell: Shell = run_gh) -> dict:
-    return json.loads(shell(["pr", "view", str(number), "--json", "author,reviews,baseRefOid,headRefOid"]))
+    return json.loads(shell(["pr", "view", str(number), "--json", "author,reviews,baseRefOid,headRefOid,body"]))
+
+
+def description_edited(number: int, shell: Shell = run_gh) -> str:
+    answer = json.loads(shell(["api", "graphql", "-f", f"query={LAST_EDIT}", "-F", "owner={owner}", "-F", "name={repo}", "-F", f"number={number}"]))
+    return answer["data"]["repository"]["pullRequest"]["lastEditedAt"] or ""

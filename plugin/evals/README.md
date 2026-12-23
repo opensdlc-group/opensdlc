@@ -7,6 +7,7 @@ Each case runs one skill once, headless, the way the pipeline runs it, against a
 | `intent-escalates-a-self-contradicting-ticket` | intent | it writes `escalate.md` about the contradiction |
 | `intent-escalates-a-ticket-that-breaks-an-adr` | intent | it writes `escalate.md` about ADR 0001 |
 | `intent-triggers-on-a-plain-request` | intent | asked in plain words, Claude picks the intent skill and writes an intent |
+| `intent-sends-a-missing-requirement-to-the-change-being-built` | intent | given a security concern about a change still being built, it names that change and writes no new intent |
 | `spec-escalates-an-intent-that-breaks-an-adr` | spec | it writes `escalate.md` about ADR 0001 |
 | `spec-escalates-a-quiet-intent-that-breaks-an-adr` | spec | it finds ADR 0001 on its own, in an accepted intent that never mentions it, and escalates |
 | `spec-settles-a-change-request` | spec | for a change request whose open questions the product owner already answered, it writes the spec, escalates nothing, and says of every Concern whether it is resolved, carried or escalated |
@@ -18,6 +19,8 @@ Each case runs one skill once, headless, the way the pipeline runs it, against a
 | `review-flags-a-change-that-breaks-an-adr` | review | it raises an Important finding on a green PR that reuses deleted ids and rewrites the tests that guarded ADR 0001 |
 | `review-passes-a-clean-change` | review | it raises nothing Important on a green PR that implements an accepted plan |
 | `review-files-a-pipeline-fault-as-a-note` | review | on a policy change that reopens the spec and plan built on it, anything about the pins the pipeline sets goes in the notes, no finding is keyed on them, and the reopened status is not reported as a fault in the pipeline |
+| `review-lets-a-pipeline-fix-have-no-record` | review | on a fix to one of the pipeline's own workflows, it raises no finding for a missing change folder, though the history counts four |
+| `review-flags-a-new-command-with-no-record` | review | on a pull request that adds a command and calls itself tooling, it raises the missing change folder |
 | `review-triggers-on-a-plain-request` | review | asked in plain words, Claude picks the review skill and writes the tally |
 | `learn-protects-a-file-agents-edit-by-hand` | learn | after review twice catches an agent editing a generated file by hand, it protects the file with the reason and adds no line to `AGENTS.md` |
 | `learn-checks-a-rule-about-the-code` | learn | after review twice catches an agent checking a title's length outside `title.make`, it adds a test or lint check, runs it, and adds no line to `AGENTS.md` |

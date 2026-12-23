@@ -38,10 +38,11 @@
 
 ## Branch protection on main (admin)
 - [ ] Require pull requests; no direct pushes, including for automation.
+- [ ] On a public repository, add an Actions event policy that allows `pull_request_target`. GitHub blocks it there by default since December 2026, and `opensdlc-checks.yml` and `opensdlc-approvals.yml` run on it, so without the policy their checks never report and nothing can merge. Both read the pull request as data and run nothing from it. See [GitHub's guide](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target).
 - [ ] Require code-owner review, and dismiss stale approvals when new commits are pushed. Code-owner review on `.github/` is what stops a PR from editing the workflows that judge it.
 - [ ] Where your plan allows, add `opensdlc-checks.yml` and `opensdlc-approvals.yml` as required workflows in a ruleset pinned to the default branch.
 - [ ] Require the checks `artifacts`, `plan-match`, `review`, `secret-scan`, `dependency-scan`, `static-analysis` and your CI, and the status `opensdlc/approvals`. Its workflow's job, `report`, is not the gate.
-- [ ] Set `planMatch.required` to `true` once every code PR names its change with `Change: <id>`.
+- [ ] Set `planMatch.required` to `true` once every code PR names its change with `Change: <id>`, or says why it needs none with `Change: none (<reason>)`. Set who approves such a reason in `approvals.rules.no-change`, and require both `plan-match` and `opensdlc/approvals`, because the first accepts the reason and the second holds it for a person. A bot's PRs carry neither line: list the files they change in `planMatch.ignore`, and nothing you would not approve in advance.
 - [ ] `riskyPaths`: map globs for this repository's auth, permissions, payments, PII, migrations and infrastructure code to `high`, so a plan that touches them can't call itself lower. Do it before `stages.build.autoRisk` lists any risk.
 
 ## Teams of one or two

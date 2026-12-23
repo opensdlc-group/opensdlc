@@ -115,6 +115,14 @@
         "high": [
           "tech-leads"
         ]
+      },
+      "no-change": {
+        "require": [
+          "engineers"
+        ],
+        "high": [
+          "tech-leads"
+        ]
       }
     }
   },
