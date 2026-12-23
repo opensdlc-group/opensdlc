@@ -344,6 +344,10 @@ class AnsweringAComment(unittest.TestCase):
             self.assertLess(body.index("rm -rf ./.trusted"), body.index("uses: ./.github/actions/"), job)
         swap = re.search(r"for path in (.*); do", self.JOBS["agent"]).group(1).split()
         self.assertEqual(re.findall(r"\(exclude\)([^']+)'", self.JOBS["agent"]), swap)
+        self.assertNotIn(".github", swap, "the agent must see the pull request's own workflows")
+        prompt = self.JOBS["agent"][self.JOBS["agent"].index("prompt: |"):]
+        for path in swap:
+            self.assertIn(path, prompt[:prompt.index("so git shows them as changed")], "the agent must know which files are not the pull request's")
 
     def test_the_change_is_pushed_only_after_the_patch_check_and_never_forced(self):
         respond = self.JOBS["respond"]
