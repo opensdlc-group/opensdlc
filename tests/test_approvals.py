@@ -1,6 +1,7 @@
 # Copyright 2026 The OpenSDLC Authors
 # SPDX-License-Identifier: Apache-2.0
 
+import json
 import unittest
 from pathlib import Path
 
@@ -9,7 +10,7 @@ from test_artifacts import change, set_status
 from test_knowledge import policy
 
 from opensdlc import planmatch
-from opensdlc.approvals import CONTEXT, ApprovalRules, CommitStatus, Directory, Requirement, Status, Verdict, approvers, author, evaluate, failure_reported, report, required_reviewers, settle
+from opensdlc.approvals import CONTEXT, ApprovalRules, CommitStatus, Directory, Requirement, Status, Verdict, approvers, author, description_edited, evaluate, failure_reported, report, required_reviewers, settle
 from opensdlc.artifacts import Change
 from opensdlc.gitio import Git
 from opensdlc.knowledge import Knowledge
@@ -257,6 +258,42 @@ class Reporting(unittest.TestCase):
 PLAN = "changes/2026-10-claims-status/plan.md"
 
 
+class NoChange(unittest.TestCase):
+    CONFIG = {**CONFIG, "planMatch": {"required": True}, "riskyPaths": {"src/auth/**": "high"},
+              "approvals": {**CONFIG["approvals"], "rules": {**CONFIG["approvals"]["rules"], "no-change": {"require": ["product-owners"], "high": ["tech-leads"]}}}}
+
+    def groups(self, changed, body, config=None):
+        root = git_repo(temp_project(self.CONFIG))
+        config = config or self.CONFIG
+        return [r.group for r in ApprovalRules(root, config, "main", Knowledge(root, config)).for_no_change(changed, body)]
+
+    def test_a_claim_to_need_no_change_needs_a_person_and_more_on_a_risky_path(self):
+        self.assertEqual(self.groups(["src/x.py"], "Change: none (tooling)"), ["product-owners"])
+        self.assertEqual(self.groups(["src/x.py", "src/auth/token.py"], "Change: none (tooling)"), ["product-owners", "tech-leads"])
+
+    def test_a_pull_request_with_neither_a_plan_nor_a_reason_waits_on_its_description(self):
+        for body in ("", "Change: none", "Change: 2026-10-a\nChange: none (tooling)"):
+            self.assertEqual(self.groups(["src/x.py"], body), ["a change, or the reason it needs none"], body)
+        waiting = Requirement("This pull request", "a change", ("Change: line in the description",), "x")
+        self.assertFalse(evaluate([waiting], frozenset({"alice", "pat"}), Directory(fake_gh), "alice")[0].met)
+
+    def test_nothing_is_asked_of_work_a_plan_covers_or_a_repository_that_does_not_require_one(self):
+        self.assertEqual(self.groups(["changes/2026-10-a/intent.md"], ""), [])
+        self.assertEqual(self.groups(["src/x.py"], "Change: none (tooling)", {**self.CONFIG, "planMatch": {}}), [])
+
+    def test_an_approval_from_before_the_description_was_last_edited_does_not_count(self):
+        pr = {"author": {"login": "pat"}, "headRefOid": HEAD_OID, "reviews": [
+            review("priya", "APPROVED", "2026-10-20T01:00:00Z"), review("lee", "APPROVED", "2026-10-20T03:00:00Z")]}
+        self.assertEqual(approvers(pr, frozenset(), after="2026-10-20T02:00:00Z"), frozenset({"lee"}))
+        self.assertEqual(approvers(pr, frozenset(), after="2026-10-20T03:00:00Z"), frozenset())
+
+    def test_the_last_edit_is_read_from_github(self):
+        def shell(answer):
+            return lambda args: json.dumps({"data": {"repository": {"pullRequest": {"lastEditedAt": answer}}}})
+        self.assertEqual(description_edited(7, shell("2026-10-20T02:00:00Z")), "2026-10-20T02:00:00Z")
+        self.assertEqual(description_edited(7, shell(None)), "")
+
+
 class PlanMatch(unittest.TestCase):
     def setUp(self):
         self.root = temp_project({})
@@ -277,6 +314,26 @@ class PlanMatch(unittest.TestCase):
     def test_unreferenced_code_passes_unless_required(self):
         self.assertTrue(self.check(["src/x.py"]).ok)
         self.assertFalse(self.check(["src/x.py"], config={"planMatch": {"required": True}}).ok)
+
+    def test_a_pull_request_that_says_why_it_needs_no_change_passes_a_required_match(self):
+        required = {"planMatch": {"required": True}, "approvals": {"rules": {"no-change": {"require": ["engineers"]}}}}
+        for body in ("Change: none (dependency update)", "Bumps it.\r\nchange: None (dependency update)\r\n"):
+            result = self.check(["src/x.py"], body, required)
+            self.assertTrue(result.ok, body)
+            self.assertIn("dependency update", result.message)
+        for body in ("Change: none", "Change: none ()", "Change: none ( )"):
+            result = self.check(["src/x.py"], body, required)
+            self.assertFalse(result.ok, body)
+            self.assertIn("Change: none (<reason>)", result.message)
+
+    def test_a_claim_nobody_is_named_to_approve_fails_a_required_match(self):
+        result = self.check(["src/x.py"], "Change: none (tooling)", {"planMatch": {"required": True}})
+        self.assertFalse(result.ok)
+        self.assertIn("approvals.rules.no-change", result.message)
+
+    def test_a_named_change_is_held_to_its_plan_even_beside_a_claim_to_need_none(self):
+        body = "Change: 2026-10-claims-status\nChange: none (tooling)"
+        self.assertEqual(self.check(["src/other.py"], body).extras, ("src/other.py",))
 
     def test_files_outside_the_plan_fail(self):
         result = self.check(["src/claims/status.py", "src/other.py"], "Change: 2026-10-claims-status")

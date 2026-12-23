@@ -4,7 +4,8 @@
 name: OpenSDLC approvals
 on:
   pull_request_target:
-    types: [opened, synchronize, reopened]
+    # edited: with planMatch.required on, the description can ask for an approval.
+    types: [opened, synchronize, reopened, edited]
   pull_request_review:
     types: [submitted, dismissed]
 permissions:

@@ -13,6 +13,8 @@ from .knowledge import plan_files
 from .risk import floor
 
 CHANGE_LINE = re.compile(r"^(?i:change):\s*(?:changes/)?([a-z0-9][a-z0-9-]*)/?\s*$", re.M)
+NO_CHANGE = re.compile(r"^(?i:change:\s*none)\s*\(\s*([^)\s][^)\n]*)\)\s*$", re.M)
+NO_CHANGE_RULE = "no-change"
 
 
 @dataclass(frozen=True)
@@ -22,9 +24,13 @@ class PlanMatch:
     extras: tuple[str, ...] = ()
 
 
+def named_changes(body: str) -> set[str]:
+    return set(CHANGE_LINE.findall(body or "")) - {"none"}
+
+
 def referenced_changes(changed: list[str], body: str) -> list[str]:
     ids = {Path(p).parts[1] for p in changed if p.startswith(f"{CHANGES_DIR}/") and p.endswith("/plan.md")}
-    ids |= set(CHANGE_LINE.findall(body or ""))
+    ids |= named_changes(body)
     return sorted(ids)
 
 
@@ -43,17 +49,31 @@ def accepted_at_base(root: Path, change: str, before: Callable[[str], str | None
     return text is not None and Artifact.parse(KINDS["plan"], root / path, text).status in READY
 
 
+def implementation_files(changed: list[str], config: dict) -> list[str]:
+    ignored = config.get("planMatch", {}).get("ignore", [])
+    return [p for p in changed if not p.startswith(f"{CHANGES_DIR}/") and not matches(p, ignored)]
+
+
+def no_change_reason(body: str) -> str | None:
+    claim = NO_CHANGE.search(body or "")
+    return claim.group(1).strip() if claim and not named_changes(body) else None
+
+
 def check(root: Path, changed: list[str], body: str, config: dict, before: Callable[[str], str | None]) -> PlanMatch:
     settings = config.get("planMatch", {})
-    ignored = settings.get("ignore", [])
-    implementation = [p for p in changed if not p.startswith(f"{CHANGES_DIR}/") and not matches(p, ignored)]
+    implementation = implementation_files(changed, config)
     if not implementation:
         return PlanMatch(True, "No implementation files changed.")
-    named = set(CHANGE_LINE.findall(body or ""))
+    named = named_changes(body)
     ids = [i for i in referenced_changes(changed, body) if i in named or works_on_plan(root, i, before)]
     if not ids:
+        reason = no_change_reason(body)
+        if settings.get("required") and reason:
+            if not config.get("approvals", {}).get("rules", {}).get(NO_CHANGE_RULE, {}).get("require"):
+                return PlanMatch(False, f"The description says this PR needs no change, but nobody is named to approve that. Set approvals.rules.{NO_CHANGE_RULE} in .opensdlc/config.json.")
+            return PlanMatch(True, f"The description says this PR needs no change ({reason}). The approvals check asks a person to agree.")
         if settings.get("required"):
-            return PlanMatch(False, "This PR changes code but references no change. Add `Change: <id>` to the description, or include the plan.")
+            return PlanMatch(False, "This PR changes code but references no change. Add `Change: <id>` to the description, or include the plan. For work that needs none, such as a dependency update, add `Change: none (<reason>)`; changes/README.md lists which work that is.")
         return PlanMatch(True, "No change referenced; plan match not required for this repo.")
     missing = [i for i in ids if not (root / CHANGES_DIR / i / "plan.md").is_file() or not accepted_at_base(root, i, before)]
     if missing:

@@ -3,7 +3,7 @@
 
 import os
 
-from ..approvals import CONTEXT, ApprovalRules, CommitStatus, Directory, approvers, author, evaluate, failure_reported, pull_request, report, run_gh, settle
+from ..approvals import CONTEXT, ApprovalRules, CommitStatus, Directory, approvers, author, description_edited, evaluate, failure_reported, pull_request, report, run_gh, settle
 from ..gitio import Git
 from ..knowledge import Knowledge
 from .base import Command, step_summary
@@ -33,12 +33,18 @@ class ApprovalsCommand(Command):
 
     def verdicts(self, args, root, config):
         rules = ApprovalRules(root, config, args.base, Knowledge(root, config))
-        requirements = rules.requirements(Git(root).changed(args.base, "HEAD"))
+        changed = Git(root).changed(args.base, "HEAD")
+        requirements = rules.requirements(changed)
         excluded = frozenset(login.lower() for login in config.get("metrics", {}).get("agents", {}).get("logins", []))
-        if not requirements:
+        if not requirements and not config.get("planMatch", {}).get("required"):
             return []
         pr = pull_request(args.pr)
-        return evaluate(requirements, approvers(pr, excluded), Directory(), author(pr, excluded))
+        directory, writer = Directory(), author(pr, excluded)
+        verdicts = evaluate(requirements, approvers(pr, excluded), directory, writer)
+        claims = rules.for_no_change(changed, pr["body"])
+        if claims:
+            verdicts += evaluate(claims, approvers(pr, excluded, after=description_edited(args.pr)), directory, writer)
+        return verdicts
 
 
 COMMANDS: list[Command] = [ApprovalsCommand()]

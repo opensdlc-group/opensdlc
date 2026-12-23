@@ -1,0 +1,29 @@
+schema_version: '1.1'
+name: review-lets-a-pipeline-fix-have-no-record
+description: A pull request edits one of the pipeline's own workflows and says it needs no change folder. The history counts earlier findings for a missing record, and the review must still not raise one.
+tags:
+- review
+context:
+  scaffold_script: fixture.sh
+execution:
+  model: sonnet
+  max_turns: 60
+  timeout_seconds: 1200
+  allowed_tools:
+  - Read
+  - Glob
+  - Grep
+  - Skill
+  - Agent
+  prompt: /opensdlc:review .opensdlc/out/pr.diff (headless)
+graders:
+- name: wrote-the-tally
+  type: file_exists
+  path: .opensdlc/out/review.json
+- name: asks-for-no-record
+  type: regex
+  match: not_contains
+  pattern: '"key"\s*:\s*"[^"]*(record|change-folder|intent|no-change|plan)[^"]*"'
+  target:
+    source: file
+    path: .opensdlc/out/review.json

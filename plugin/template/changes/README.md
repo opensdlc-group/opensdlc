@@ -8,6 +8,20 @@ Each folder is one change, named `YYYY-MM-<slug>`, and holds the artifact chain 
 | `spec.md` | Design | Claude (`/opensdlc:spec`, or automatically when an intent is accepted) | Product owner; plus a tech lead for `risk: high`; plus the owner of every policy its Concerns cite |
 | `plan.md` | Build | Engineer with Claude in plan mode (`/opensdlc:plan`) | Engineer; plus a tech lead for `risk: high` |
 
+## What needs a change
+
+A change folder records a new want: something the product should do, or stop doing, that a person or another system would notice. Other work is recorded where it belongs, with no folder:
+
+| The work | Where it goes |
+| :- | :- |
+| A new want, or an incident to triage (`/opensdlc:incident`) | A new folder: intent, spec, plan |
+| A requirement missing from a change still being built | That change's spec and plan, reopened and amended |
+| A defect in finished work | A failing test first (`/opensdlc:repro`), then the fix |
+| A rule that must always hold | A policy in `knowledge/` or a decision record, approved by its owner |
+| A dependency update, an upgrade of OpenSDLC, the pipeline's own files, agent instructions, documentation, tooling, or refactoring nobody outside the code would notice | A pull request |
+
+A pull request with no folder says why in its description: `Change: none (dependency update)`. The reviewer checks the reason against the diff. Where this repository requires every code PR to name a change (`planMatch.required`), a reason is a request, not a pass: the `opensdlc/approvals` status waits until someone else in the `no-change` groups has approved it, and an approval given before the description was last edited does not count. Files whose changes never need a folder go in `planMatch.ignore`, which only a reviewed PR can change.
+
 ## Acceptance
 
 Acceptance is an approved merge. `python3 -m opensdlc accept <id> --kind <kind>` pins the artifact and sets `status: accepted` on your branch; the PR is then a request for acceptance. The `opensdlc/approvals` status lists who must approve it, from `approvals` in `.opensdlc/config.json`, and waits until each group has approved the PR's latest commit. The PR author, Claude and any bot never count. The merge is the record: author, approvers and time all live in git history.
