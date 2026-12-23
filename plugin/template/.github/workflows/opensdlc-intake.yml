@@ -121,6 +121,7 @@ jobs:
           {
             echo "Intent drafted from #$NUMBER."
             echo
+            echo "<!-- opensdlc:status -->"
             if [ "$ESCALATED" = true ]; then
               echo "The ticket left too much unclear to propose acceptance. Answer the open questions on this branch, then run \`python3 -m opensdlc accept $CHANGE --kind intent\`."
               echo
@@ -128,6 +129,7 @@ jobs:
             else
               echo "This PR proposes \`status: accepted\`. Merging it with a product owner's approval accepts the intent and starts the spec."
             fi
+            echo "<!-- /opensdlc:status -->"
             echo
             echo "Written with OpenSDLC \`$PIN\`."
             echo
