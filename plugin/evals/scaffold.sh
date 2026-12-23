@@ -89,7 +89,7 @@ pull_request() {
 opened() {
   mkdir -p .opensdlc/out
   git diff main...proposed > .opensdlc/out/pr.diff
-  printf 'Change: %s\n' "$2" > .opensdlc/out/pr-body.md
+  printf '%s\n\nChange: %s\n' "${3:-}" "$2" > .opensdlc/out/pr-body.md
   python3 -c 'import json, subprocess, sys; files = subprocess.run(["git", "diff", "--name-only", "main...proposed"], capture_output=True, text=True).stdout.split(); print(json.dumps({"title": sys.argv[1], "body": open(".opensdlc/out/pr-body.md").read(), "files": files}))' "$1" > .opensdlc/out/pr.json
   printf '{"days": 90, "keys": {}}\n' > .opensdlc/out/review-history.json
   opensdlc review-context --base main --head HEAD --body-file .opensdlc/out/pr-body.md
