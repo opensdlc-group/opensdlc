@@ -4,12 +4,12 @@ OpenSDLC's agents read untrusted text for a living: tickets, PR descriptions, CI
 
 ## Agent jobs are read-only
 
-Every workflow that runs Claude headlessly, except `@claude`, splits into a read-only agent job and a PR job. `opensdlc-advance` adds a read-only gate job between them.
+Every workflow that runs Claude splits into a read-only agent job and a job that writes. `opensdlc-advance` adds a read-only gate job between them.
 
 **The agent job** has `contents: read` and nothing that writes.
 
 - `actions/checkout` runs with `persist-credentials: false`, so no token sits in `.git/config`.
-- Claude Code runs through one shared step, `.github/actions/opensdlc-agent`, which holds the pinned action and stops the job unless it has exactly one credential. A session that is given a prompt is handed no GitHub token at all.
+- Claude Code runs through one shared step, `.github/actions/opensdlc-agent`, which holds the pinned action and stops the job unless it has exactly one credential. No session is handed a GitHub token.
 - Claude Code runs with `.opensdlc/ci-settings.json`:
   - Bash runs inside the OS sandbox (`bubblewrap` and `socat`, installed by `.github/actions/opensdlc-sandbox`), and Claude Code refuses to start if the sandbox is unavailable.
   - Shell commands cannot see `ANTHROPIC_API_KEY`, `CLAUDE_CODE_OAUTH_TOKEN`, `GH_TOKEN`, `GITHUB_TOKEN` or the Actions runtime and OIDC tokens.
@@ -42,6 +42,16 @@ Every workflow that runs Claude headlessly, except `@claude`, splits into a read
 - It pins, proposes acceptance unless the agent escalated, requests the reviewers the approval rules name, and opens the PR as the pipeline's GitHub App, with a token created for that job and revoked when it ends, or with `OPENSDLC_PR_TOKEN` when no App is set. PR bodies are written from files, never interpolated into shell or `GITHUB_OUTPUT`.
 - Review findings are posted by `opensdlc review-publish`, which validates the reviewer's tally and recounts it rather than trusting its totals.
 
+## Answering `@claude`
+
+A comment can come from anyone, and the issue or pull request around it holds text from others. So the same split applies, with a job in front.
+
+- **The request job** runs no agent. It goes on only when the person who called can write to the repository, which being a member or collaborator does not settle. It stops on a pull request that is closed, comes from a fork, or whose branch is the default branch.
+- **The agent job** is read-only like every other. It gets the calling comment as `request.md`, the only source of instructions, and the rest as data: the conversation, the diff, and every review thread with the one the comment is in marked. Telling a model which text to obey is guidance, not a barrier. The barrier is that nothing it does leaves the job except a patch and a reply.
+- **The respond job** holds the patch to `patch-check`, as the PR job does. On a pull request about one change, that change's folder is in scope; otherwise none is. It commits, and pushes without force, so a branch that moved on refuses it. The reply says whether anything was pushed, and is posted with the default token, whose comments start no workflow.
+- **Both jobs run the default branch's `.github/`, `.opensdlc/`, `.claude/` and `.mcp.json`** in place of the pull request's, so a pull request cannot loosen the rules its own patch is judged by.
+- **What remains.** An outsider's text can still mislead the agent into a bad change within those limits, or a wrong answer. The change is a commit on a pull request, which still needs its checks and approvals to merge.
+
 ## Rules a PR cannot loosen
 
 `opensdlc-checks` and `opensdlc-approvals` run on `pull_request_target` and replace the PR's `.opensdlc/` with the base branch's before judging. A PR that edits the approval rules, the forbidden paths or the CLI is judged by the rules it is trying to change, and nothing from the PR executes.
@@ -64,7 +74,6 @@ In CI, the monitor runs a runbook only when Claude asks for one that the breache
 
 ## What this does not cover
 
-- **`@claude`** needs write access to push fixes to the PR it was asked about. It is gated to repository members, runs sandboxed with the same settings, and cannot change workflows, but it is the one agent that can push.
 - **Collaborators.** Anyone who can push a branch can run a workflow with the repository's secrets. OpenSDLC protects against untrusted content and agents, not against people with write access.
 - **Fork PRs** get no secrets, so the review and eval stages skip them.
 - **Local sessions** are protected by the plugin hooks and whatever managed settings your organization deploys. [managed-settings.example.json](managed-settings.example.json) turns on the same sandbox locally and forces the plugin on so its hooks survive `allowManagedHooksOnly`.

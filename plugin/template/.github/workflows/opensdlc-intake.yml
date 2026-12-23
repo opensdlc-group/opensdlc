@@ -16,6 +16,11 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
+      - uses: ./.github/actions/opensdlc-identity
+        with:
+          app-client-id: ${{ vars.OPENSDLC_APP_CLIENT_ID }}
+          app-private-key-set: ${{ secrets.OPENSDLC_APP_PRIVATE_KEY != '' }}
+          token-set: ${{ secrets.OPENSDLC_PR_TOKEN != '' }}
       - uses: ./.github/actions/opensdlc-sandbox
       - name: Hand the ticket over as a file
         env:
@@ -116,6 +121,7 @@ jobs:
           {
             echo "Intent drafted from #$NUMBER."
             echo
+            echo "<!-- opensdlc:status -->"
             if [ "$ESCALATED" = true ]; then
               echo "The ticket left too much unclear to propose acceptance. Answer the open questions on this branch, then run \`python3 -m opensdlc accept $CHANGE --kind intent\`."
               echo
@@ -123,6 +129,7 @@ jobs:
             else
               echo "This PR proposes \`status: accepted\`. Merging it with a product owner's approval accepts the intent and starts the spec."
             fi
+            echo "<!-- /opensdlc:status -->"
             echo
             echo "Written with OpenSDLC \`$PIN\`."
             echo

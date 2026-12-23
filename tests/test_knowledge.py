@@ -1,11 +1,12 @@
 # Copyright 2026 The OpenSDLC Authors
 # SPDX-License-Identifier: Apache-2.0
 
+import json
 import unittest
 from datetime import date
 from pathlib import Path
 
-from support import temp_project
+from support import TEMPLATE, temp_project
 from test_artifacts import change
 
 from opensdlc.cli import main
@@ -205,6 +206,12 @@ class PolicySkills(unittest.TestCase):
     def test_skills_command(self):
         self.assertEqual(main(["--root", str(self.root), "skills"]), 0)
         self.assertTrue(self.skill.is_file())
+
+
+class Template(unittest.TestCase):
+    def test_the_generated_skills_the_template_ships_match_their_policies(self):
+        config = json.loads((TEMPLATE / ".opensdlc" / "config.json").read_text())
+        self.assertEqual([f.message for f in Knowledge(TEMPLATE, config, TODAY).skill_problems()], [])
 
 
 class Concerns(unittest.TestCase):

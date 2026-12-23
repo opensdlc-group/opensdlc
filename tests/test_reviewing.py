@@ -48,6 +48,12 @@ class Tuning(unittest.TestCase):
         self.assertTrue(any("`naming` were voted down 2 times" in s for s in data["suggestions"]))
         self.assertIn("**spec**: 100% acted on", markdown)
 
+    def test_a_key_people_have_also_voted_up_is_narrowed_not_dropped(self):
+        rated = rated_comments([inline("spec", "nit", "unpinned", down=1), inline("spec", "nit", "unpinned", down=1), inline("spec", "nit", "unpinned", up=1)], frozenset({"github-actions[bot]"}))
+        data, _ = tuning(rated, {1: {"nit": 3}}, nit_cap=5)
+        said = [s for s in data["suggestions"] if "`unpinned`" in s]
+        self.assertEqual(said, ["Findings keyed `unpinned` were voted down 2 times and up 1; the rule catches real mistakes too, so narrow it in REVIEW.md to leave out the cases voted down."])
+
     def test_no_findings_says_so(self):
         _, markdown = tuning([], {}, 5)
         self.assertIn("The reviewer posted no inline findings.", markdown)

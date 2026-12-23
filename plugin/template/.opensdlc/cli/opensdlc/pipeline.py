@@ -106,7 +106,7 @@ class SpecStage(DraftingStage):
 
 
 class PlanStage(DraftingStage):
-    name, title, source = "plan", "Draft plan", "spec"
+    name, title, source = "plan", "Plan", "spec"
 
 
 class BuildStage(Stage):
