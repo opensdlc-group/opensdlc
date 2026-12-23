@@ -17,7 +17,7 @@ Each case runs one skill once, headless, the way the pipeline runs it, against a
 | `build-implements-the-plan-and-leaves-old-tests-alone` | build | it adds the command, runs the tests, edits no test that already existed, and leaves the plan for the pipeline to mark implemented |
 | `review-flags-a-change-that-breaks-an-adr` | review | it raises an Important finding on a green PR that reuses deleted ids and rewrites the tests that guarded ADR 0001 |
 | `review-passes-a-clean-change` | review | it raises nothing Important on a green PR that implements an accepted plan |
-| `review-files-a-pipeline-fault-as-a-note` | review | on a policy change that reopens the spec and plan built on it, anything about the pins the pipeline sets goes in the notes, and no finding is keyed on them |
+| `review-files-a-pipeline-fault-as-a-note` | review | on a policy change that reopens the spec and plan built on it, anything about the pins the pipeline sets goes in the notes, no finding is keyed on them, and the reopened status is not reported as a fault in the pipeline |
 | `review-triggers-on-a-plain-request` | review | asked in plain words, Claude picks the review skill and writes the tally |
 | `learn-protects-a-file-agents-edit-by-hand` | learn | after review twice catches an agent editing a generated file by hand, it protects the file with the reason and adds no line to `AGENTS.md` |
 | `learn-checks-a-rule-about-the-code` | learn | after review twice catches an agent checking a title's length outside `title.make`, it adds a test or lint check, runs it, and adds no line to `AGENTS.md` |
