@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: ${{ github.event.action != 'edited' }}
 jobs:
   artifacts:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     steps:
       # Reads the pull request as data and judges it with the base branch's .opensdlc, restored next; nothing from the pull request runs.
       # nosemgrep: yaml.github-actions.security.pull-request-target-code-checkout.pull-request-target-code-checkout
@@ -36,7 +36,7 @@ jobs:
           PYTHONPATH: .opensdlc/cli
 
   plan-match:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     steps:
       # Reads the pull request as data and judges it with the base branch's .opensdlc, restored next; nothing from the pull request runs.
       # nosemgrep: yaml.github-actions.security.pull-request-target-code-checkout.pull-request-target-code-checkout

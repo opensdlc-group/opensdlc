@@ -17,7 +17,7 @@ permissions:
   contents: read
 jobs:
   due:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     outputs:
       matrix: ${{ steps.advance.outputs.matrix }}
       count: ${{ steps.advance.outputs.count }}
@@ -42,7 +42,7 @@ jobs:
   link:
     needs: due
     if: github.event_name == 'push' && (needs.due.outputs.linkCount != '0' || needs.due.outputs.waitingCount != '0')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     permissions:
       issues: write
     steps:
@@ -173,7 +173,7 @@ jobs:
   propose:
     needs: [due, agent, gate]
     if: ${{ !cancelled() && needs.due.outputs.count != '0' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     concurrency:
       group: opensdlc-propose-${{ matrix.id }}-${{ matrix.stage }}
     strategy:
