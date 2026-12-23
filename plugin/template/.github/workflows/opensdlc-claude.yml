@@ -221,6 +221,8 @@ jobs:
         run: |
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Make the change asked for on #$PR"
           # Not forced, so a branch that moved on since the agent read it refuses the push.
+          # Single quotes, so git's helper reads the token from the environment and it is never in an argument.
+          # shellcheck disable=SC2016
           git -c credential.helper= -c credential.helper='!f() { echo username=x-access-token; echo "password=$TOKEN"; }; f' push "$REMOTE" "HEAD:refs/heads/$BRANCH"
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Answer where the question was asked
