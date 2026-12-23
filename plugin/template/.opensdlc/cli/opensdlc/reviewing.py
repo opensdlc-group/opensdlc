@@ -242,19 +242,25 @@ def rated_comments(raw: list[dict], reviewers: frozenset[str]) -> list[Rated]:
 
 def tuning(rated: list[Rated], tallies_: dict[int, dict], nit_cap: int) -> tuple[dict, str]:
     by_axis = defaultdict(lambda: [0, 0])
-    disliked = Counter()
+    disliked, liked = Counter(), Counter()
     for r in rated:
         by_axis[r.axis][0] += r.useful
         by_axis[r.axis][1] += 1
         if r.down > r.up and r.key:
             disliked[r.key] += 1
+        elif r.up > r.down and r.key:
+            liked[r.key] += 1
     precision = {axis: useful / total for axis, (useful, total) in by_axis.items()}
     nits = [int(t.get("nit", 0)) for t in tallies_.values()]
     nit_mean = sum(nits) / len(nits) if nits else 0.0
     suggestions = [f"Tighten the {axis} axis in REVIEW.md: only {p:.0%} of its findings were acted on." for axis, p in sorted(precision.items()) if p < 0.6]
     if nit_mean > nit_cap * 0.8:
         suggestions.append(f"Nits average {nit_mean:.1f} per PR against a cap of {nit_cap}; lower the cap or move recurring nits into lint.")
-    suggestions += [f"Findings keyed `{key}` were voted down {n} times; add it to Do not report or fix the rule behind it." for key, n in disliked.most_common(5) if n >= 2]
+    for key, n in disliked.most_common(5):
+        if n >= 2 and liked[key]:
+            suggestions.append(f"Findings keyed `{key}` were voted down {n} times and up {liked[key]}; the rule catches real mistakes too, so narrow it in REVIEW.md to leave out the cases voted down.")
+        elif n >= 2:
+            suggestions.append(f"Findings keyed `{key}` were voted down {n} times; add it to Do not report or fix the rule behind it.")
     data = {"precision": precision, "ratings": len(rated), "reviews": len(tallies_), "nitMean": nit_mean, "disliked": dict(disliked), "suggestions": suggestions}
     lines = ["## OpenSDLC review tuning", "", f"{len(tallies_)} reviews, {len(rated)} inline findings. A finding counts as acted on when its lines changed afterwards; a 👍 or 👎 on it overrides that.", ""]
     lines += [f"- **{axis}**: {p:.0%} acted on" for axis, p in sorted(precision.items())] or ["- The reviewer posted no inline findings."]
