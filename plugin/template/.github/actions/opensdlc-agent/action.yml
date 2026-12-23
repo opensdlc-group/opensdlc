@@ -5,9 +5,8 @@ name: OpenSDLC agent
 description: Run one agent session. Every workflow that runs an agent calls this step, so the agent is chosen here and nowhere else.
 inputs:
   prompt:
-    description: What the session is asked to do. With a prompt the session runs headless, on any event; without one the agent answers the comment that triggered the workflow
-    required: false
-    default: ""
+    description: What the session is asked to do. It runs headless, on any event
+    required: true
   plugin:
     description: Directory of the pinned plugin, from the opensdlc-plugin action; empty runs without it
     required: false
@@ -20,13 +19,11 @@ inputs:
     required: false
     default: ""
   allowed-tools:
-    description: Permission rules for a session with a prompt
-    required: false
-    default: ""
+    description: Permission rules for the session
+    required: true
   tools:
-    description: Built-in tools a session with a prompt is offered, and no others
-    required: false
-    default: ""
+    description: Built-in tools the session is offered, and no others
+    required: true
   anthropic-api-key:
     description: Claude Console API key
     required: false
@@ -52,8 +49,7 @@ runs:
           echo "::error::The ANTHROPIC_API_KEY and CLAUDE_CODE_OAUTH_TOKEN secrets are both set. Keep one."
           exit 1
         fi
-    - if: inputs.prompt != ''
-      uses: anthropics/claude-code-action/base-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+    - uses: anthropics/claude-code-action/base-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
       with:
         anthropic_api_key: ${{ inputs.anthropic-api-key }}
         claude_code_oauth_token: ${{ inputs.claude-code-oauth-token }}
@@ -64,13 +60,3 @@ runs:
           --max-turns ${{ inputs.max-turns }}
           ${{ inputs.model && format('--model {0}', inputs.model) || '' }}
           --allowedTools "${{ inputs.allowed-tools }}" --tools "${{ inputs.tools }}"
-    - if: inputs.prompt == ''
-      uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
-      with:
-        anthropic_api_key: ${{ inputs.anthropic-api-key }}
-        claude_code_oauth_token: ${{ inputs.claude-code-oauth-token }}
-        settings: .opensdlc/ci-settings.json
-        claude_args: >-
-          ${{ inputs.plugin && format('--plugin-dir "{0}"', inputs.plugin) || '' }}
-          --max-turns ${{ inputs.max-turns }}
-          ${{ inputs.model && format('--model {0}', inputs.model) || '' }}

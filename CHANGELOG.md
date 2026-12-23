@@ -6,6 +6,13 @@ OpenSDLC follows [Semantic Versioning](https://semver.org). Until 1.0, a minor v
 
 ### Changed
 
+- **No agent holds a write token any more, `@claude` included.** Its workflow is now three jobs: one checks who asked and where, a read-only one runs the agent, and one checks the patch and pushes it. What changes for you:
+  - It answers only people who can write to the repository. It leaves pull requests from forks alone, as before.
+  - It pushes as OpenSDLC's own identity, the App or `OPENSDLC_PR_TOKEN`. The Claude GitHub App is no longer used, so you can uninstall it if nothing else needs it.
+  - The patch check applies: a change to `.github/`, knowledge, `AGENTS.md` or another path only a person may change is refused, and the reply says so.
+  - On an issue it answers and changes nothing. Before, it could push a branch.
+  - It may run what `stages.build.allowedTools` names. It no longer reads CI results itself; the CI triage comment is in the conversation it is given.
+  - There is one reply at the end in place of a progress comment, and an 👀 on the comment when it is seen.
 - **Hard rules become checks where a tool can enforce them.** `adopt` turns a never or always rule about files into a `protected` entry carrying its reason, and one about the code into a lint rule or test, keeping prose for judgement calls. `learn` names the same two checks for a repeated mistake. The template's one shipped rule now gives its reason.
 - **A spec says what the change does as seen from outside the code; the plan says how.** The spec loses Implementation Decisions and Testing Decisions. What a user, another system or an attacker could observe goes in Solution as rules, each checked by an acceptance criterion; how the change must be built where an ADR, the platform or an external contract already decides goes in a new Constraints section, cited. Changes proposed to the glossary, an ADR or knowledge become Carried-forward Questions for their owners. The plan gains Design (modules, interfaces, schema, and the seams under test that moved from the spec) and Concerns: a policy cited there needs its owner's approval of the plan, as one cited in a spec does. The reviewer flags a spec that says how the code works. Accepted, implemented and rejected specs and plans keep their sections; `check` requires Constraints on a draft spec and Design and Concerns on a draft plan, so a spec or plan in progress or reopened when you upgrade needs them.
 
@@ -32,6 +39,7 @@ OpenSDLC follows [Semantic Versioning](https://semver.org). Until 1.0, a minor v
 - The example policy's generated skill matches its policy again, so a fresh copy of the template passes `check`. A test now holds every generated skill the template ships to its policy.
 - The review tuning report no longer suggests silencing a finding that people have also voted up. It gives both counts and suggests narrowing the rule instead.
 - A repository with no identity to open pull requests with now stops with a message naming the settings to add: the App's variable and secret, or `OPENSDLC_PR_TOKEN`. The advance and intake workflows check before their agent runs, so a missing setting costs no session. The monitor checks after its runbook, so a rollback never waits on it. Copy the new `.github/actions/opensdlc-identity/` with the workflows when you upgrade.
+- `@claude`, called in a reply to a review comment, now knows which comment is meant. The session gets every review thread on the pull request, with file and line, and the one the reply is in is marked.
 
 ## 0.7.3 (2026-12-14)
 

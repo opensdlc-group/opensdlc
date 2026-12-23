@@ -13,7 +13,8 @@ from ..config import CHANGES_DIR, out_path
 from ..gating import REPORT_FILE, Evidence, Verdict
 from ..gitio import Git
 from ..knowledge import Knowledge
-from ..pipeline import accepted_intents, next_actions, patch_problems, waiting_builds
+from ..pipeline import READ_WRITE, accepted_intents, next_actions, patch_problems, role_tools, waiting_builds
+from ..toolset import toolset
 from .base import Command, github_output, load_change, step_summary
 
 PLUGIN_REPOSITORY = re.compile(r"^[\w.-]+/[\w.-]+$")
@@ -30,6 +31,16 @@ class PluginCommand(Command):
             raise SystemExit("Set plugin.repository (owner/name) and plugin.ref (a tag or commit) in .opensdlc/config.json")
         github_output(repository=repository, ref=ref, pin=f"{repository}@{ref}")
         print(f"{repository}@{ref}")
+        return 0
+
+
+class BuildToolsCommand(Command):
+    name, help = "build-tools", "Print the tools a build session may use, for a workflow that runs one on request"
+
+    def run(self, args, root, config):
+        allowed = role_tools(config, "build", READ_WRITE)
+        github_output(allowedTools=allowed, tools=toolset(allowed))
+        print(allowed)
         return 0
 
 
@@ -157,4 +168,4 @@ class GateCheckCommand(Command):
         return 0
 
 
-COMMANDS: list[Command] = [PluginCommand(), AdvanceCommand(), PatchCheckCommand(), PlanMatchCommand(), ReviewersCommand(), ReviewContextCommand(), GateCheckCommand()]
+COMMANDS: list[Command] = [PluginCommand(), BuildToolsCommand(), AdvanceCommand(), PatchCheckCommand(), PlanMatchCommand(), ReviewersCommand(), ReviewContextCommand(), GateCheckCommand()]
